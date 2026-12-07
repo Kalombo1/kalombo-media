@@ -34,6 +34,17 @@ body.quick #tabs [data-test]:not([data-test="squat"]){display:none}#mic.rec{back
 body{font-family:Jost,Barlow,"Helvetica Neue",Arial,sans-serif}.go,button.go{background:linear-gradient(90deg,#ff6a13 0%,#f7753b 50%,#f0143a 100%)!important;border:0!important;color:#0b0b0c!important;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 #go,#hs-refresh,#hs-booked,[data-sec="calib"],#sec-calib{display:none!important}.btnlike{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1.5px solid #55555b;border-radius:6px;background:var(--card2);cursor:pointer;font-weight:600}
 #apphint{background:#141414;border-bottom:1px solid #2a2a2a;font-size:14px;color:#cfc9c0;padding:8px max(4vw,16px);display:flex;gap:10px;align-items:center;justify-content:space-between}#apphint button{min-height:36px}
+
+.rvf{flex-wrap:wrap;gap:8px}.rvlist{display:grid;gap:8px;margin:10px 0}
+.rvc{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:8px 12px;min-height:72px;background:var(--card);border:1px solid var(--line);font-weight:400}
+.rvc:hover{border-color:var(--red)}.rvth{width:64px;height:64px;border-radius:6px;background:var(--card2);overflow:hidden;display:block}.rvth img{width:100%;height:100%;object-fit:cover;display:block}
+.rvtx{display:grid;gap:2px}.rvtx small{color:var(--mut);font-size:14px}
+.rvin{max-width:980px}.rvsec{margin:18px 0;padding-top:12px;border-top:1px solid var(--line)}.rvsc{color:var(--mut);font-size:.8em}
+.rvimgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:8px 0}.rvimgs figure{margin:0}.rvimgs img{width:100%;border-radius:8px;display:block;background:#000}.rvimgs figcaption{font-size:14px;color:var(--mut);margin-top:4px}
+.rvfl{margin:6px 0;padding-left:20px}.rvfl li{margin:3px 0}.rvlab{display:block;margin-top:16px;font-weight:600}
+#rv textarea{width:100%;background:var(--card2);color:var(--ink);border:1.5px solid #55555b;border-radius:6px;padding:10px;font:inherit;margin-top:6px}
+.p-watch{color:var(--amb)}
+@media(max-width:560px){.rvc{grid-template-columns:52px minmax(0,1fr)}.rvc>.pill{grid-column:2;justify-self:start}.rvth{width:52px;height:52px}}
 </style></head><body>
 
 <style>
@@ -136,7 +147,7 @@ td.acts{white-space:nowrap}td.acts button{min-height:36px;padding:0 10px;font-si
 <div class="fld"><label for="m-age">Age</label><input id="m-age" type="number" min="18" max="110" inputmode="numeric"></div>
 <div class="fld"><label for="m-sex">Sex</label><select id="m-sex"><option value="">—</option><option value="f">Female</option><option value="m">Male</option></select></div>
 <div class="fld"><label for="m-trainer">Trainer</label><select id="m-trainer"></select></div>
-<div class="fld"><label class="chk" style="margin-top:22px"><input type="checkbox" id="m-guest"> Guest or prospect</label></div>
+<div class="fld"><label class="chk" style="margin-top:22px"><input type="checkbox" id="m-guest"> Guest or prospect</label></div><div class="fld"><label class="chk" style="margin-top:22px"><input type="checkbox" id="m-practice"> Practice screen (trainer practice, no real member)</label></div>
 <div class="fld wide"><label for="m-goal">Goal: what do they want to be able to do?</label><input id="m-goal" placeholder="e.g. get down on the floor with the grandkids and back up"></div>
 <div class="fld wide"><label for="m-ref">How did they hear about it? Who referred them?</label><input id="m-ref" list="ref-list" autocomplete="off"><datalist id="ref-list"><option>Flyer</option><option>Facebook / Instagram</option><option>Website booking</option><option>Front desk</option><option>Trainer</option><option>CrunchONE Kickoff</option><option>Friend or family</option></datalist></div>
 <div class="fld"><label class="chk" style="margin-top:22px"><input type="checkbox" id="m-new"> New member (joined in the last 7 days)</label></div>
@@ -145,7 +156,7 @@ td.acts{white-space:nowrap}td.acts button{min-height:36px;padding:0 10px;font-si
 <div id="m-results" class="mresults"></div>
 <fieldset class="box" id="painbox"><legend>Safety check before testing</legend><p class="hint" style="margin:0 0 4px">Ask before any movement. A yes means modify or skip that movement, and refer out if it causes pain. <span id="painflag"></span></p><div id="painlist"></div></fieldset>
 <fieldset class="box"><legend>Consent</legend>
-<label class="chk"><input type="checkbox" id="c-film"> OK to film or photograph for this screen (photos are not saved online)</label>
+<label class="chk"><input type="checkbox" id="c-film"> OK to film or photograph for this screen (photos stay on this device for coaching review and are never sent online)</label>
 <label class="chk"><input type="checkbox" id="c-keep"> OK to keep their results to track progress</label>
 <label class="chk"><input type="checkbox" id="c-contact"> OK to contact them about their results and coaching</label>
 <div class="fld" style="max-width:420px"><label for="c-sig">Member signature: they type their full name</label><input id="c-sig" autocomplete="off"></div><p class="hint" id="c-sigd"></p>
@@ -257,7 +268,7 @@ function query(col,ob,lim){function run(){var depth=col.split('/').length+1,docs
    doc:function(id){return docRef(col+'/'+(id||Math.random().toString(36).slice(2)))}}}
 var DB={doc:docRef,collection:function(c){return query(c)},
   _export:function(){var o={};store.forEach(function(v,k){o[k]=v});return o},
-  _import:function(o,merge){if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('bad');var n=0;if(!merge)store.clear();for(var k in o)if(/^(members|screens|settings)\/[^\/]+$/.test(k)&&o[k]&&typeof o[k]==='object'){store.set(k,o[k]);n++}if(!persist())throw quota();notify();return n}};
+  _import:function(o,merge){if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('bad');var n=0;if(!merge)store.clear();for(var k in o)if(/^(members|screens|practice|settings)\/[^\/]+$/.test(k)&&o[k]&&typeof o[k]==='object'){store.set(k,o[k]);n++}if(!persist())throw quota();notify();return n}};
 window.__msDB=DB;
 var uid='';try{uid=localStorage.getItem('cppMsApp.device')||'';if(!uid){uid='dev-'+Math.random().toString(36).slice(2,10);localStorage.setItem('cppMsApp.device',uid)}}catch(e){uid='dev-'+Math.random().toString(36).slice(2,10)}
 var MIME={html:'text/html',csv:'text/csv',png:'image/png',json:'application/json',txt:'text/plain'};
@@ -980,7 +991,7 @@ function renderPain(){const n=painFlags().length;$('painflag').textContent=n?`${
 $('painlist').addEventListener('change',renderPain);
 function intake(){return {name:$('who').value.trim(),phone:$('m-phone').value.trim(),email:$('m-email').value.trim(),no:$('m-no').value.trim(),age:parseInt($('m-age').value)||null,sex:$('m-sex').value,trainer:$('m-trainer').value,guest:$('m-guest').checked,goal:$('m-goal').value.trim(),pain:painFlags(),consent:{film:$('c-film').checked,keep:$('c-keep').checked,contact:$('c-contact').checked,sig:$('c-sig').value.trim(),at:Date.now()},ref:$('m-ref').value.trim(),newMember:$('m-new').checked}}
 function fillIntake(m){$('who').value=m.name||'';$('m-phone').value=m.phone||'';$('m-email').value=m.email||'';$('m-no').value=m.memberNo||'';$('m-age').value=m.age||'';$('m-sex').value=m.sex||'';if(m.trainer)$('m-trainer').value=m.trainer;$('m-guest').checked=!!m.guest;$('m-goal').value=m.goal||'';$('m-ref').value=m.ref||'';$('m-new').checked=!!m.newMember}
-function clearIntake(){fillIntake({});$('m-guest').checked=false;document.querySelectorAll('[data-pain],#c-film,#c-keep,#c-contact').forEach(c=>c.checked=false);renderPain();if(typeof clearFit==='function')clearFit();$('c-sig').value='';$('c-sigd').textContent='';curMember=null;if($('q-text')){$('q-text').value='';$('q-ok').checked=false}prevScreenId='';savedScreenId='';$('m-results').innerHTML='';$('m-findnote').textContent='';$('savenote').textContent=''}
+function clearIntake(){fillIntake({});$('m-guest').checked=false;document.querySelectorAll('[data-pain],#c-film,#c-keep,#c-contact').forEach(c=>c.checked=false);renderPain();if(typeof clearFit==='function')clearFit();$('c-sig').value='';$('c-sigd').textContent='';curMember=null;if($('q-text')){$('q-text').value='';$('q-ok').checked=false}prevScreenId='';savedScreenId='';practiceId='';if($('m-practice')){$('m-practice').checked=false;practiceUI()}$('m-results').innerHTML='';$('m-findnote').textContent='';$('savenote').textContent=''}
 
 /* scores: 100 = nothing ticked; each ticked fault -15, each "watch" -8 */
 function scoreTest(k){const st=S[k];if(!Object.keys(st.media).length&&!st.on.size)return null;let pen=0;
@@ -988,7 +999,7 @@ function scoreTest(k){const st=S[k];if(!Object.keys(st.media).length&&!st.on.siz
   return Math.max(0,100-pen)}
 function overallScore(){const sc=TEST_KEYS.map(scoreTest).filter(x=>x!=null);return sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):null}
 const scoreCls=s=>s==null?'':s>=85?'s-good':s>=65?'s-mid':'s-low';
-function renderScore(){const s=scoreTest(CUR),o=overallScore();
+function renderScore(){if(typeof autoSoon==='function')autoSoon();const s=scoreTest(CUR),o=overallScore();
   $('scorebar').innerHTML=`<div class="sc ${scoreCls(s)}"><span>${esc(TESTS[CUR].full)} score</span><b>${s==null?'—':s}</b><small>/100</small></div><div class="sc ${scoreCls(o)}"><span>Overall</span><b>${o==null?'—':o}</b><small>/100</small></div><p class="hint">100 = no faults ticked. Each fault takes off 15, each "watch" 8.</p>`}
 
 /* save a screen to the shared history (no photos) */
@@ -999,29 +1010,31 @@ function screenRecord(){
     tests[k]={score:sc,faults:TESTS[k].items.filter(t=>st.on.has(t.id)).map(t=>{const r=combinedIn(st,t.id),a=st.ai[t.id];return {id:t.id,status:r&&r.status!=='no'?r.status:(a&&RANK[a.status]>0?a.status:'yes'),val:r&&isFinite(r.val)?+(+r.val).toFixed(3):null,side:(r&&r.side&&r.side!=='n/a'?r.side:'')||(a&&a.side&&a.side!=='n/a'?a.side:'')}})}}
   return {m,tests};
 }
-async function saveScreen(){
-  if(!db)return;const {m,tests}=screenRecord();
-  if(!m.name)return msg('Add the member’s name in step 0 first.',true);
-  if(!m.consent.keep)return msg('Tick "OK to keep their results" in step 0 first.',true);
-  if(!m.consent.sig)return msg('Have the member type their name to sign the consent in step 0.',true);
-  if(!Object.keys(tests).length&&!fitData())return msg('Measure or tick at least one screen first.',true);
+async function saveScreen(ev){
+  const auto=ev==='auto';if(!db)return;if($('m-practice')&&$('m-practice').checked)return savePractice(auto);const {m,tests}=screenRecord();
+  if(auto&&!hasData())return;const need=t=>auto?msg('Not saved yet. '+t):msg(t,true);
+  if(!m.name)return need('Add the member’s name in step 0 first.',true);
+  if(!m.consent.keep)return need('Tick "OK to keep their results" in step 0 first.',true);
+  if(!m.consent.sig)return need('Have the member type their name to sign the consent in step 0.',true);
+  if(!Object.keys(tests).length&&!fitData())return auto?null:msg('Measure or tick at least one screen first.',true);
   const now=new Date(),date=isoDate(now),overall=overallScore();
   const mid=(curMember&&curMember.id)||('m-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,7));
   const sid=savedScreenId||('s-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,6));
   const old=screensCache.find(x=>x.id===sid);
-  const rec={memberId:mid,name:m.name,phone:m.phone,email:m.email,memberNo:m.no,guest:m.guest,age:m.age,sex:m.sex,trainer:m.trainer,goal:m.goal,ref:m.ref,newMember:m.newMember,pain:m.pain,consent:m.consent,date,ts:old?old.ts:now.getTime(),retest:isoDate(retestDate()),tests,overall,notes:$('notes').value.trim(),isRetest:!!prevScreenId,prevId:prevScreenId||'',follow:old?old.follow:{d1:false,d7:false,d28:false},outcome:old?old.outcome:{status:'screened',amount:0,coach:'',note:''},by:meId||'',quote:getQuote()||(old&&old.quote)||null,fit:fitData(),fitFlags:fitEval(fitData(),m.age,m.sex).filter(x=>x.risk).map(x=>x.k)};
-  $('savescreen').disabled=true;msg('Saving…');
+  const rec={memberId:mid,name:m.name,phone:m.phone,email:m.email,memberNo:m.no,guest:m.guest,age:m.age,sex:m.sex,trainer:m.trainer,goal:m.goal,ref:m.ref,newMember:m.newMember,pain:m.pain,consent:m.consent,date,ts:old?old.ts:now.getTime(),retest:isoDate(retestDate()),tests,overall,notes:$('notes').value.trim(),isRetest:!!prevScreenId,prevId:prevScreenId||'',follow:old?old.follow:{d1:false,d7:false,d28:false},outcome:old?old.outcome:{status:'screened',amount:0,coach:'',note:''},by:meId||'',quote:getQuote()||(old&&old.quote)||null,review:(old&&old.review)||null,shots:(old&&old.shots)||0,fit:fitData(),fitFlags:fitEval(fitData(),m.age,m.sex).filter(x=>x.risk).map(x=>x.k)};
+  if(saving)return;saving=true;$('savescreen').disabled=true;if(!auto)msg('Saving…');
   try{
     await db.doc('screens/'+sid).set(rec);
     const mem={name:m.name,nameLc:m.name.toLowerCase(),phone:m.phone,email:m.email,memberNo:m.no,guest:m.guest,age:m.age,sex:m.sex,goal:m.goal,ref:m.ref,newMember:m.newMember,trainer:m.trainer,consentContact:m.consent.contact,lastScreen:date,lastTs:rec.ts,lastScore:overall,lastScreenId:sid,nextRetest:rec.retest,status:rec.outcome.status};
     const ref=db.doc('members/'+mid),snap=await ref.get();
     if(snap.exists)await ref.update(mem);else await ref.set({...mem,created:now.getTime()});
     curMember={id:mid,...mem};savedScreenId=sid;
-    msg(`Saved to ${m.name}’s history${overall!=null?' (overall '+overall+'/100)':''}. Retest on ${niceDate(retestDate())}.`);
+    if(m.consent.film){const n=await keepShots(sid);if(n!==rec.shots)await db.doc('screens/'+sid).update({shots:n})}
+    msg(`${auto?'Auto-saved':'Saved'} to ${m.name}’s history${overall!=null?' (overall '+overall+'/100)':''}. Retest on ${niceDate(retestDate())}.`);
   }catch(e){msg(e&&e.code==='quota_exceeded'?'The history is full. Ask the page owner to clear old records.':e&&e.code==='invalid_argument'?'You don’t have permission to save here. Ask Kalombo to share the page with you as a Contributor.':'That did not save. Check the connection and try again.',true)}
-  finally{$('savescreen').disabled=false}
+  finally{$('savescreen').disabled=false;saving=false}
 }
-$('savescreen').addEventListener('click',saveScreen);
+$('savescreen').addEventListener('click',()=>saveScreen());
 
 /* member search and retest from history */
 const memMatch=(m,q)=>{q=q.toLowerCase().replace(/[^a-z0-9@. ]/g,'');const d=q.replace(/\D/g,'');return !q||(m.nameLc||'').includes(q)||(d.length>=3&&String(m.phone||'').replace(/\D/g,'').includes(d))||String(m.memberNo||'').toLowerCase()===q||String(m.email||'').toLowerCase().includes(q)};
@@ -1383,6 +1396,7 @@ function renderDash(){
   const quotes=screensCache.filter(s=>s.quote&&s.quote.text).slice(0,10);
   box.innerHTML=`<div class="row"><label for="d-per">Period</label><select id="d-per">${[['30','Last 30 days'],['90','Last 90 days'],['month','This month'],['all','All time']].map(([v,l])=>`<option value="${v}"${v===dashPeriod?' selected':''}>${l}</option>`).join('')}</select></div>
   <div class="kpis">${kpi('Screens',n,`${new Set(L.map(s=>s.memberId)).size} people`)}${kpi('Avg score',avg(L.map(s=>s.overall).filter(x=>x!=null))??'—','/100')}${kpi('Retests',ret.length,gains.length?`avg ${avg(gains)>=0?'+':''}${avg(gains)} pts`:'')}${kpi('Booked next step',pct(booked.length,n),`${booked.length} of ${n}`)}${kpi('Became PT clients',pct(sold.length,n),`${sold.length} of ${n}`)}${kpi('PT revenue',money(rev),`${money(n?rev/n:0)} per screen`)}${kpi('Guests',guests.length,guests.length?`${gSold.length} bought PT`:'')}${kpi('Fall-risk flags',fall,fitN?`of ${fitN} tested`:'')}${kpi('Follow-ups overdue',overdue,'')}</div>
+  ${reviewHTML()}
   <h3 class="sech">By trainer</h3>${trows?`<div class="scroll"><table class="stack"><thead><tr><th>Trainer</th><th>Screens</th><th>Avg score</th><th>Retests</th><th>Clients</th><th>Conversion</th><th>Revenue</th><th>Per screen</th></tr></thead><tbody>${trows}</tbody></table></div>`:'<p class="status">No screens in this period.</p>'}
   <h3 class="sech">Most common faults</h3>${top.length?`<ol class="topf">${top.map(([id,c])=>{const t=itemById(id);return `<li>${esc(t?t.n:id)} <span class="status">(${c}, ${pct(c,n)} of screens)</span></li>`}).join('')}</ol>`:'<p class="status">None yet.</p>'}
   <h3 class="sech">Testimonials</h3>${quotes.length?quotes.map(s=>`<blockquote class="q"><p>“${esc(s.quote.text)}”</p><footer>${esc(firstName(s.name))} · ${esc(s.date)} · ${s.quote.ok?'<span class="pill p-good">OK to share</span>':'<span class="pill p-nv">internal only</span>'}</footer></blockquote>`).join(''):'<p class="status">Captured at retests. None yet.</p>'}
@@ -1675,6 +1689,115 @@ $('sendreport').addEventListener('click',async()=>{
 switchTest('squat');
 (async()=>{try{if(window.claude&&claude.use){const s=await claude.use('sample');if(s){let ok=true;try{ok=!!(await s.limits()).images}catch(e){}sample=ok?s:null}}}catch(e){}updateGo()})();
 if(document.fonts)document.fonts.ready.then(()=>VIEWS.forEach(v=>draw(v.k)));
+/* ---------- autosave, practice screens, kept photos, review & coaching queue ---------- */
+var saving=false,practiceId='',practiceCache=[],autoT=null,lastSig='',collecting=false,rvF={st:'need',ty:'all',tr:'',n:12},thumbs=new Map();
+function practiceUI(){const on=$('m-practice')&&$('m-practice').checked;$('savescreen').textContent=on?'Save practice screen':'Save to member history'}
+$('m-practice').addEventListener('change',()=>{practiceUI();lastSig=''});
+function hasData(){return TEST_KEYS.some(k=>scoreTest(k)!=null)||!!(typeof fitData==='function'&&fitData())}
+function sigNow(){const {m,tests}=screenRecord(),c={...(m.consent||{})};delete c.at;
+  const med=TEST_KEYS.map(k=>Object.entries(S[k].media||{}).map(([v,x])=>v+':'+(x&&x.sel||0)+':'+(x&&x.frames?x.frames.length:0)).join(',')).join('|');
+  return JSON.stringify([{...m,consent:c},tests,$('notes').value,med,$('m-practice').checked])}
+function autoSoon(){if(!db||collecting)return;clearTimeout(autoT);autoT=setTimeout(async()=>{
+  if(document.querySelector('canvas.adj'))return autoSoon();
+  if(saving)return autoSoon();
+  if(!hasData())return;const sg=sigNow();if(sg===lastSig)return;lastSig=sg;await saveScreen('auto')},2500)}
+
+/* photo store on this device (IndexedDB, not localStorage, so it can hold images) */
+var SHOTDB=null;
+function shotDB(){return SHOTDB||(SHOTDB=new Promise((res,rej)=>{const r=indexedDB.open('cppMsApp.shots',1);r.onupgradeneeded=()=>r.result.createObjectStore('shots');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function shotTx(mode,fn){const d=await shotDB();return new Promise((res,rej)=>{const t=d.transaction('shots',mode),st=t.objectStore('shots');let out;const rq=fn(st);if(rq)rq.onsuccess=()=>{out=rq.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const shotPut=(id,v)=>shotTx('readwrite',st=>st.put(v,id)),shotGet=id=>shotTx('readonly',st=>st.get(id)).catch(()=>null),shotDel=id=>shotTx('readwrite',st=>st.delete(id)),shotKeys=()=>shotTx('readonly',st=>st.getAllKeys()).catch(()=>[]);
+function shrink(src,max){return new Promise(r=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,(max||1100)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);try{r(c.toDataURL('image/jpeg',.72))}catch(e){r('')}};im.onerror=()=>r('');im.src=src})}
+async function keepShots(id){
+  if(!window.indexedDB)return null;let raw;collecting=true;try{raw=collectShots()}catch(e){raw={}}finally{collecting=false}
+  const out={};let n=0;
+  for(const k in raw){const a=[];for(const x of raw[k]){const src=await shrink(x.src);if(src){a.push({n:x.n,src});n++}}if(a.length)out[k]=a}
+  if(!n)return null;
+  try{await shotPut(id,{ts:Date.now(),shots:out});thumbs.delete(id);return n}catch(e){return null}
+}
+
+/* practice screens: no member, no consent needed, kept out of member history and sales numbers */
+async function savePractice(auto){
+  const {m,tests}=screenRecord();
+  if(!Object.keys(tests).length){if(!auto)msg('Measure or tick at least one screen first.',true);return}
+  if(saving)return;saving=true;$('savescreen').disabled=true;if(!auto)msg('Saving…');
+  const now=new Date();if(!practiceId)practiceId='p-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,6);
+  const pid=practiceId,old=practiceCache.find(x=>x.id===pid);
+  const rec={practice:true,name:m.name||'Practice screen',trainer:m.trainer,date:isoDate(now),ts:old?old.ts:now.getTime(),tests,overall:overallScore(),notes:$('notes').value.trim(),by:meId||'',review:(old&&old.review)||null,shots:(old&&old.shots)||0};
+  try{await db.doc('practice/'+pid).set(rec);const n=await keepShots(pid);if(n!=null&&n!==rec.shots)await db.doc('practice/'+pid).update({shots:n});
+    msg(`${auto?'Auto-saved':'Saved'} as a practice screen${m.trainer?' for '+m.trainer:''}. It’s on the Dashboard for review.`)}
+  catch(e){msg(e&&e.code==='invalid_argument'?e.message:'The practice screen did not save.',true)}
+  finally{saving=false;$('savescreen').disabled=false}
+}
+
+/* live list of practice screens + autosave listeners */
+(async()=>{for(let i=0;i<120&&!db;i++)await new Promise(r=>setTimeout(r,150));if(!db)return;
+  db.collection('practice').orderBy('ts','desc').limit(500).onSnapshot(snap=>{practiceCache=snap.docs.map(d=>({id:d.id,...d.data()}));if(!$('sec-dash').hidden)renderDash()},()=>{});
+  document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#intake'))autoSoon()});
+  document.addEventListener('input',e=>{if(['notes','who','c-sig'].includes(e.target.id))autoSoon()});
+})();
+
+/* dashboard: review & coaching queue */
+const isDone=s=>!!(s.review&&s.review.status==='reviewed');
+function rvItems(){return [...screensCache.map(s=>({...s,col:'screens'})),...practiceCache.map(s=>({...s,col:'practice'}))].filter(inPeriod).sort((a,b)=>(b.ts||0)-(a.ts||0))}
+function reviewHTML(){
+  const all=rvItems(),need=all.filter(s=>!isDone(s)).length,trs=[...new Set(all.map(s=>s.trainer||'—'))].sort();
+  const L=all.filter(s=>(rvF.st==='all'||(rvF.st==='need')!==isDone(s))&&(rvF.ty==='all'||(rvF.ty==='practice')===(s.col==='practice'))&&(!rvF.tr||(s.trainer||'—')===rvF.tr));
+  const pr={};for(const s of all)if(s.col==='practice'){const t=s.trainer||'—';pr[t]=(pr[t]||0)+1}
+  const opt=(v,l,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
+  const nf=s=>Object.values(s.tests||{}).reduce((a,t)=>a+((t.faults||[]).length),0);
+  const card=s=>`<button type="button" class="rvc" data-rv="${esc(s.col)}|${esc(s.id)}"><span class="rvth"><img data-thumb="${esc(s.id)}" alt="" hidden></span><span class="rvtx"><span><b>${esc(s.name||'Practice screen')}</b>${s.col==='practice'?' <span class="pill p-possible">Practice</span>':''}${s.isRetest?' <span class="pill p-nv">Retest</span>':''}</span><small>${esc(s.trainer||'—')} · ${esc(s.date||'')} · ${s.overall==null?'—':esc(s.overall)}/100 · ${nf(s)} fault${nf(s)===1?'':'s'}${s.shots?` · ${s.shots} photo${s.shots===1?'':'s'}`:''}</small></span><span class="pill ${isDone(s)?'p-good':'p-yes'}">${isDone(s)?'Reviewed':'Needs review'}</span></button>`;
+  setTimeout(fillThumbs,0);setTimeout(storeNote,0);
+  return `<h3 class="sech">Review &amp; coaching <small>(${need} need${need===1?'s':''} review)</small></h3>
+  <p class="hint">Every screen lands here on its own, member screens and practice screens. Open one to see the photos with the joint dots, the faults and the score, then leave coaching notes for the trainer.</p>
+  <div class="row rvf"><label for="rv-st">Show</label><select id="rv-st">${opt('need','Needs review',rvF.st)}${opt('all','All screens',rvF.st)}${opt('done','Reviewed',rvF.st)}</select>
+  <label for="rv-ty">Type</label><select id="rv-ty">${opt('all','Members and practice',rvF.ty)}${opt('member','Member screens',rvF.ty)}${opt('practice','Practice screens',rvF.ty)}</select>
+  <label for="rv-tr">Trainer</label><select id="rv-tr">${opt('','All trainers',rvF.tr)}${trs.map(t=>opt(t,t,rvF.tr)).join('')}</select></div>
+  ${Object.keys(pr).length?`<p class="status">Practice screens this period: ${Object.entries(pr).sort((a,b)=>b[1]-a[1]).map(([t,c])=>`${esc(t)} ${c}`).join(' · ')}</p>`:''}
+  ${L.length?`<div class="rvlist">${L.slice(0,rvF.n).map(card).join('')}</div>${L.length>rvF.n?`<button type="button" id="rv-more">Show more (${L.length-rvF.n})</button>`:''}`:'<p class="status">Nothing here for this filter.</p>'}
+  <p class="hint" id="rv-store"></p>`;
+}
+async function fillThumbs(){for(const im of document.querySelectorAll('img[data-thumb]')){const id=im.dataset.thumb;let src=thumbs.get(id);
+  if(src===undefined){const r=await shotGet(id);const f=r&&r.shots&&Object.values(r.shots)[0];src=f&&f[0]?await shrink(f[0].src,160):'';thumbs.set(id,src)}
+  if(src&&im.isConnected){im.src=src;im.hidden=false}}}
+async function storeNote(){const el=$('rv-store');if(!el)return;const k=await shotKeys();let mb='';try{const e=await navigator.storage.estimate();if(e&&e.usage)mb=` (about ${Math.max(1,Math.round(e.usage/1048576))} MB used)`}catch(e){}
+  el.textContent=`Photos are kept on this device only: ${k.length} screen${k.length===1?'':'s'} with photos${mb}. They are never sent online and are not in the backup file.`}
+$('dash').addEventListener('change',e=>{const m={'rv-st':'st','rv-ty':'ty','rv-tr':'tr'}[e.target.id];if(m){rvF[m]=e.target.value;rvF.n=12;renderDash()}});
+$('dash').addEventListener('click',e=>{if(e.target.id==='rv-more'){rvF.n+=12;renderDash();return}const b=e.target.closest('[data-rv]');if(b){const [c,id]=b.dataset.rv.split('|');openReview(c,id,b)}});
+
+/* review panel */
+let rvBack=null,rvCur=null;
+async function openReview(col,id,from){
+  const s=(col==='practice'?practiceCache:screensCache).find(x=>x.id===id);if(!s)return;rvBack=from||null;rvCur={col,id};
+  let box=$('rv');if(!box){box=document.createElement('div');box.id='rv';box.className='mm';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','rv-h');document.body.appendChild(box);box.addEventListener('click',rvClick)}
+  const ph=await shotGet(id),shots=(ph&&ph.shots)||{},rv=s.review||{};
+  const keys=[...new Set([...Object.keys(s.tests||{}),...Object.keys(shots)])];
+  const sec=k=>{const t=(s.tests||{})[k],T=TESTS[k];const imgs=shots[k]||[];
+    return `<section class="rvsec"><h3>${esc(T?T.full:k)}${t&&t.score!=null?` <span class="rvsc">${esc(t.score)}/100</span>`:''}</h3>
+    ${imgs.length?`<div class="rvimgs">${imgs.map(x=>`<figure><img src="${x.src}" alt="${esc((T?T.full:k)+', '+x.n)}"><figcaption>${esc(x.n)}</figcaption></figure>`).join('')}</div>`:''}
+    ${t&&(t.faults||[]).length?`<ul class="rvfl">${t.faults.map(f=>{const it=itemById(f.id);return `<li>${esc(it?it.n:f.id)} <span class="pill p-${esc(f.status)}">${esc(f.status==='yes'?'fault':f.status)}</span>${f.side?` <span class="status">${esc(f.side)}</span>`:''}</li>`}).join('')}</ul>`:'<p class="status">No faults ticked.</p>'}</section>`};
+  box.innerHTML=`<div class="mmin rvin"><div class="mmtop"><h2 id="rv-h">${esc(s.name||'Practice screen')}</h2><button type="button" data-rvx>Close</button></div>
+  <p class="status">${col==='practice'?'<span class="pill p-possible">Practice</span> ':''}Trainer: <b>${esc(s.trainer||'—')}</b> · ${esc(s.date||'')}${s.isRetest?' · Retest':''} · Overall <b>${s.overall==null?'—':esc(s.overall)}/100</b></p>
+  ${s.goal?`<p><b>Goal:</b> ${esc(s.goal)}</p>`:''}
+  ${Object.keys(shots).length?'':'<p class="status">No photos kept for this screen. It was saved before photo-keeping started, without the OK to film, or on another device.</p>'}
+  ${keys.map(sec).join('')}
+  ${s.notes?`<p><b>Trainer notes:</b> ${esc(s.notes)}</p>`:''}
+  <label for="rv-note" class="rvlab">Coaching notes for ${esc(s.trainer?firstName(s.trainer):'the trainer')}</label><textarea id="rv-note" rows="4" placeholder="What they saw right, what they missed, the cue to use next time">${esc(rv.note||'')}</textarea>
+  ${rv.at?`<p class="status">Last reviewed ${esc(new Date(rv.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))}${rv.status==='reviewed'?'':' · marked for another look'}</p>`:''}
+  <div class="row"><button type="button" class="go" data-rvsave="reviewed">Mark reviewed</button><button type="button" data-rvsave="need">Needs another look</button>${Object.keys(shots).length?'<button type="button" data-rvdel>Delete photos</button>':''}</div>
+  <p class="status" id="rv-msg" role="status" aria-live="polite"></p></div>`;
+  document.body.classList.add('mmopen');box.hidden=false;box.scrollTop=0;box.querySelector('[data-rvx]').focus();
+}
+function closeReview(){const b=$('rv');if(!b)return;b.hidden=true;b.innerHTML='';document.body.classList.remove('mmopen');rvCur=null;if(rvBack&&rvBack.isConnected)rvBack.focus()}
+async function rvClick(e){
+  if(e.target.closest('[data-rvx]'))return closeReview();
+  const sv=e.target.closest('[data-rvsave]'),dl=e.target.closest('[data-rvdel]');if(!rvCur)return;const ref=db.doc(rvCur.col+'/'+rvCur.id),m=$('rv-msg');
+  if(sv){try{await ref.update({review:{status:sv.dataset.rvsave,note:$('rv-note').value.trim().slice(0,2000),at:Date.now(),by:meId||''}});m.textContent=sv.dataset.rvsave==='reviewed'?'Saved. Marked as reviewed.':'Saved. It stays in the Needs review list.';if(sv.dataset.rvsave==='reviewed')setTimeout(closeReview,700)}catch(err){m.textContent='That did not save.'}}
+  if(dl){if(dl.dataset.sure!=='1'){dl.dataset.sure='1';dl.textContent='Tap again to delete these photos';return}
+    try{await shotDel(rvCur.id);thumbs.delete(rvCur.id);await ref.update({shots:0});m.textContent='Photos deleted from this device.';dl.remove();document.querySelectorAll('#rv .rvimgs').forEach(x=>x.remove())}catch(err){m.textContent='The photos could not be deleted.'}}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('rv')&&!$('rv').hidden)closeReview()});
+practiceUI();
 }
 </script>
 </body></html>
