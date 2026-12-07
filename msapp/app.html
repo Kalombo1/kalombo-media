@@ -159,7 +159,7 @@ td.acts{white-space:nowrap}td.acts button{min-height:36px;padding:0 10px;font-si
 <div id="m-results" class="mresults"></div>
 <fieldset class="box" id="painbox"><legend>Safety check before testing</legend><p class="hint" style="margin:0 0 4px">Ask before any movement. A yes means modify or skip that movement, and refer out if it causes pain. <span id="painflag"></span></p><div id="painlist"></div></fieldset>
 <fieldset class="box"><legend>Consent</legend>
-<label class="chk"><input type="checkbox" id="c-film"> OK to film or photograph for this screen (photos stay on this device for coaching review and are never sent online)</label>
+<label class="chk"><input type="checkbox" id="c-film"> OK to film or photograph for this screen (photos are kept in the club’s private records for coaching review)</label>
 <label class="chk"><input type="checkbox" id="c-keep"> OK to keep their results to track progress</label>
 <label class="chk"><input type="checkbox" id="c-contact"> OK to contact them about their results and coaching</label>
 <div class="fld" style="max-width:420px"><label for="c-sig">Member signature: they type their full name</label><input id="c-sig" autocomplete="off"></div><p class="hint" id="c-sigd"></p>
@@ -234,7 +234,7 @@ td{border:1px solid var(--line);padding:8px 10px;vertical-align:top}td:first-chi
 <p class="status" id="f-agenote" role="status" aria-live="polite"></p><div class="fout" id="f-out"></div></section>
 <div class="row ropts"><label for="r-lang">Report language</label><select id="r-lang"><option value="en">English</option><option value="es">Español</option><option value="both">English + Español</option></select><label for="r-coach">Coach to recommend</label><select id="r-coach"></select></div>
 <div id="quotebox" class="quotebox" hidden><b>Retest: capture their words</b><p class="hint">Ask: "What feels different since your first screen?" Write it in their words.</p><textarea id="q-text" aria-label="Member's words" placeholder="e.g. I can get up off the floor without holding on now."></textarea><label class="chk"><input type="checkbox" id="q-ok"> They agree we can share this with their first name</label></div>
-<div class="actions"><button id="savescreen" class="go" hidden>Save to member history</button><button id="sendreport" type="button" class="go">Send report to member</button><button id="savereport" hidden>Save report</button><button id="sendpc" type="button">Send to computer</button><button id="copy">Copy summary</button><button id="copymember" type="button">Copy text for member</button><button id="card" type="button">Share card</button><label class="chk"><input type="checkbox" id="card-ok"> Member OK to share</label><label class="chk"><input type="checkbox" id="card-name" checked> Show first name</label><button id="reset">Start a new member</button><span class="status" id="cstat" role="status" aria-live="polite"></span></div>
+<div class="actions"><button id="savescreen" class="go" hidden>Save to member history</button><button id="sendreport" type="button" class="go">Send report to member</button><button id="savereport" hidden>Save report</button><button id="sendpc" type="button">Send to computer as a file</button><button id="copy">Copy summary</button><button id="copymember" type="button">Copy text for member</button><button id="card" type="button">Share card</button><label class="chk"><input type="checkbox" id="card-ok"> Member OK to share</label><label class="chk"><input type="checkbox" id="card-name" checked> Show first name</label><button id="reset">Start a new member</button><span class="status" id="cstat" role="status" aria-live="polite"></span></div>
 <details class="talk" id="talk"><summary>Talk track for this member</summary><div id="talkbody"></div></details>
 <p class="status" id="savenote" role="status" aria-live="polite"></p>
 <div class="safety"><b>Not a diagnosis.</b> Angles come from a 2-D camera image and shift with camera angle; film square-on from hip height. Tight and weak muscles listed are likely contributors. Stop and refer out if a movement causes pain. Retest about every 4 weeks.</div>
@@ -1024,7 +1024,7 @@ async function saveScreen(ev){
   const mid=(curMember&&curMember.id)||('m-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,7));
   const sid=savedScreenId||('s-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,6));
   const old=screensCache.find(x=>x.id===sid);
-  const rec={memberId:mid,name:m.name,phone:m.phone,email:m.email,memberNo:m.no,guest:m.guest,age:m.age,sex:m.sex,trainer:m.trainer,goal:m.goal,ref:m.ref,newMember:m.newMember,pain:m.pain,consent:m.consent,date,ts:old?old.ts:now.getTime(),retest:isoDate(retestDate()),tests,overall,notes:$('notes').value.trim(),isRetest:!!prevScreenId,prevId:prevScreenId||'',follow:old?old.follow:{d1:false,d7:false,d28:false},outcome:old?old.outcome:{status:'screened',amount:0,coach:'',note:''},by:meId||'',quote:getQuote()||(old&&old.quote)||null,review:(old&&old.review)||null,shots:(old&&old.shots)||0,fit:fitData(),fitFlags:fitEval(fitData(),m.age,m.sex).filter(x=>x.risk).map(x=>x.k)};
+  const rec={memberId:mid,name:m.name,phone:m.phone,email:m.email,memberNo:m.no,guest:m.guest,age:m.age,sex:m.sex,trainer:m.trainer,goal:m.goal,ref:m.ref,newMember:m.newMember,pain:m.pain,consent:m.consent,date,ts:old?old.ts:now.getTime(),retest:isoDate(retestDate()),tests,overall,notes:$('notes').value.trim(),isRetest:!!prevScreenId,prevId:prevScreenId||'',follow:old?old.follow:{d1:false,d7:false,d28:false},outcome:old?old.outcome:{status:'screened',amount:0,coach:'',note:''},by:meId||'',quote:getQuote()||(old&&old.quote)||null,review:(old&&old.review)||null,shots:(old&&old.shots)||0,upd:Date.now(),fit:fitData(),fitFlags:fitEval(fitData(),m.age,m.sex).filter(x=>x.risk).map(x=>x.k)};
   if(saving)return;saving=true;$('savescreen').disabled=true;if(!auto)msg('Saving…');
   try{
     await db.doc('screens/'+sid).set(rec);
@@ -1032,8 +1032,8 @@ async function saveScreen(ev){
     const ref=db.doc('members/'+mid),snap=await ref.get();
     if(snap.exists)await ref.update(mem);else await ref.set({...mem,created:now.getTime()});
     curMember={id:mid,...mem};savedScreenId=sid;
-    if(m.consent.film){const n=await keepShots(sid);if(n!==rec.shots)await db.doc('screens/'+sid).update({shots:n})}
-    msg(`${auto?'Auto-saved':'Saved'} to ${m.name}’s history${overall!=null?' (overall '+overall+'/100)':''}. Retest on ${niceDate(retestDate())}.`);
+    if(m.consent.film){const n=await keepShots(sid);if(n!=null&&n!==rec.shots)await db.doc('screens/'+sid).update({shots:n})}
+    ghQueue('screens',sid);msg(`${auto?'Auto-saved':'Saved'} to ${m.name}’s history${overall!=null?' (overall '+overall+'/100)':''}. Retest on ${niceDate(retestDate())}.`);
   }catch(e){msg(e&&e.code==='quota_exceeded'?'The history is full. Ask the page owner to clear old records.':e&&e.code==='invalid_argument'?'You don’t have permission to save here. Ask Kalombo to share the page with you as a Contributor.':'That did not save. Check the connection and try again.',true)}
   finally{$('savescreen').disabled=false;saving=false}
 }
@@ -1565,7 +1565,7 @@ function renderSettings(){
   const names=uniq(Object.keys(EX).map(n=>n)).sort();
   const coaches=TRAINERS.filter(t=>t!=='Other');
   const cutoff=Date.now()-365*864e5,stale=membersCache.filter(m=>m.guest&&m.status!=='client'&&(m.lastTs||0)<cutoff);
-  box.innerHTML=`<h3 class="sech">Monthly goals per trainer</h3><p class="hint">Shown against this month’s numbers on the Dashboard.</p>
+  box.innerHTML=ghSettingsHTML()+`<h3 class="sech">Monthly goals per trainer</h3><p class="hint">Shown against this month’s numbers on the Dashboard.</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Trainer</th><th>Screens</th><th>PT clients</th><th>PT revenue ($)</th></tr></thead><tbody>${coaches.map(t=>{const g=GOALS[t]||{};return `<tr><td>${esc(t)}</td>${['screens','clients','revenue'].map(f=>`<td><input type="number" min="0" inputmode="numeric" data-goal="${esc(t)}|${f}" value="${esc(g[f]??'')}" aria-label="${esc(t)} ${f} goal"></td>`).join('')}</tr>`}).join('')}</tbody></table></div>
   <div class="row"><button type="button" class="go" id="goals-save">Save goals</button><span class="status" id="goals-msg" role="status" aria-live="polite"></span></div>
   <h3 class="sech">Home-move videos</h3><p class="hint">Paste a link (https://…) to a demo video for any move. Members get it as a link in their report.</p>
@@ -1726,9 +1726,9 @@ async function savePractice(auto){
   if(saving)return;saving=true;$('savescreen').disabled=true;if(!auto)msg('Saving…');
   const now=new Date();if(!practiceId)practiceId='p-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,6);
   const pid=practiceId,old=practiceCache.find(x=>x.id===pid);
-  const rec={practice:true,name:m.name||'Practice screen',trainer:m.trainer,date:isoDate(now),ts:old?old.ts:now.getTime(),tests,overall:overallScore(),notes:$('notes').value.trim(),by:meId||'',review:(old&&old.review)||null,shots:(old&&old.shots)||0};
+  const rec={upd:Date.now(),practice:true,name:m.name||'Practice screen',trainer:m.trainer,date:isoDate(now),ts:old?old.ts:now.getTime(),tests,overall:overallScore(),notes:$('notes').value.trim(),by:meId||'',review:(old&&old.review)||null,shots:(old&&old.shots)||0};
   try{await db.doc('practice/'+pid).set(rec);const n=await keepShots(pid);if(n!=null&&n!==rec.shots)await db.doc('practice/'+pid).update({shots:n});
-    msg(`${auto?'Auto-saved':'Saved'} as a practice screen${m.trainer?' for '+m.trainer:''}. It’s on the Dashboard for review.`)}
+    ghQueue('practice',pid);msg(`${auto?'Auto-saved':'Saved'} as a practice screen${m.trainer?' for '+m.trainer:''}. It’s on the Dashboard for review.`)}
   catch(e){msg(e&&e.code==='invalid_argument'?e.message:'The practice screen did not save.',true)}
   finally{saving=false;$('savescreen').disabled=false}
 }
@@ -1753,7 +1753,7 @@ function reviewHTML(){
   setTimeout(fillThumbs,0);setTimeout(storeNote,0);
   return `<h3 class="sech">Review &amp; coaching <small>(${need} need${need===1?'s':''} review)</small></h3>
   <div class="row rvadd"><button type="button" id="rv-add">Add screens from a phone</button><input type="file" id="rv-file" accept=".json,application/json" multiple hidden><span class="status" id="rv-addmsg" role="status" aria-live="polite"></span></div>
-  <p class="hint">Every screen lands here on its own, member screens and practice screens. Screened on a phone? Tap Send to computer on the phone, then Add screens from a phone here. Open a screen to see the photos with the joint dots, the faults and the score, then leave coaching notes for the trainer.</p>
+  <p class="hint">Every screen lands here on its own, member screens and practice screens. With the sync key set in Settings, screens done on any club phone show up here on their own. Open a screen to see the photos with the joint dots, the faults and the score, then leave coaching notes for the trainer.</p>
   <div class="row rvf"><label for="rv-st">Show</label><select id="rv-st">${opt('need','Needs review',rvF.st)}${opt('all','All screens',rvF.st)}${opt('done','Reviewed',rvF.st)}</select>
   <label for="rv-ty">Type</label><select id="rv-ty">${opt('all','Members and practice',rvF.ty)}${opt('member','Member screens',rvF.ty)}${opt('practice','Practice screens',rvF.ty)}</select>
   <label for="rv-tr">Trainer</label><select id="rv-tr">${opt('','All trainers',rvF.tr)}${trs.map(t=>opt(t,t,rvF.tr)).join('')}</select></div>
@@ -1765,7 +1765,7 @@ async function fillThumbs(){for(const im of document.querySelectorAll('img[data-
   if(src===undefined){const r=await shotGet(id);const f=r&&r.shots&&Object.values(r.shots)[0];src=f&&f[0]?await shrink(f[0].src,160):'';thumbs.set(id,src)}
   if(src&&im.isConnected){im.src=src;im.hidden=false}}}
 async function storeNote(){const el=$('rv-store');if(!el)return;const k=await shotKeys();let mb='';try{const e=await navigator.storage.estimate();if(e&&e.usage)mb=` (about ${Math.max(1,Math.round(e.usage/1048576))} MB used)`}catch(e){}
-  el.textContent=`Photos are kept on this device only: ${k.length} screen${k.length===1?'':'s'} with photos${mb}. They are never sent online and are not in the backup file.`}
+  el.textContent=`${ghOn()?'Screens and photos sync to the club’s private online storage, so they show up on every club device with the key. ':'Photos are kept on this device only. '}${k.length} screen${k.length===1?'':'s'} with photos here${mb}.`}
 $('dash').addEventListener('change',e=>{const m={'rv-st':'st','rv-ty':'ty','rv-tr':'tr'}[e.target.id];if(m){rvF[m]=e.target.value;rvF.n=12;renderDash()}});
 $('dash').addEventListener('click',e=>{if(e.target.id==='rv-more'){rvF.n+=12;renderDash();return}const b=e.target.closest('[data-rv]');if(b){const [c,id]=b.dataset.rv.split('|');openReview(c,id,b)}});
 
@@ -1799,9 +1799,9 @@ async function rvClick(e){
   const sv=e.target.closest('[data-rvsave]'),dl=e.target.closest('[data-rvdel]');if(!rvCur)return;const ref=db.doc(rvCur.col+'/'+rvCur.id),m=$('rv-msg');
   if(e.target.closest('[data-rvsend]')){await sendPackage(rvCur.col,rvCur.id,t=>{m.textContent=t});return}
   const fig=e.target.closest('.rvimgs figure');if(fig){fig.classList.toggle('big');return}
-  if(sv){try{await ref.update({review:{status:sv.dataset.rvsave,note:$('rv-note').value.trim().slice(0,2000),at:Date.now(),by:meId||''}});m.textContent=sv.dataset.rvsave==='reviewed'?'Saved. Marked as reviewed.':'Saved. It stays in the Needs review list.';if(sv.dataset.rvsave==='reviewed')setTimeout(closeReview,700)}catch(err){m.textContent='That did not save.'}}
+  if(sv){try{await ref.update({upd:Date.now(),review:{status:sv.dataset.rvsave,note:$('rv-note').value.trim().slice(0,2000),at:Date.now(),by:meId||''}});ghQueue(rvCur.col,rvCur.id);m.textContent=sv.dataset.rvsave==='reviewed'?'Saved. Marked as reviewed.':'Saved. It stays in the Needs review list.';if(sv.dataset.rvsave==='reviewed')setTimeout(closeReview,700)}catch(err){m.textContent='That did not save.'}}
   if(dl){if(dl.dataset.sure!=='1'){dl.dataset.sure='1';dl.textContent='Tap again to delete these photos';return}
-    try{await shotDel(rvCur.id);thumbs.delete(rvCur.id);await ref.update({shots:0});m.textContent='Photos deleted from this device.';dl.remove();document.querySelectorAll('#rv .rvimgs').forEach(x=>x.remove())}catch(err){m.textContent='The photos could not be deleted.'}}
+    try{await shotDel(rvCur.id);thumbs.delete(rvCur.id);await ref.update({shots:0,upd:Date.now()});ghQueue(rvCur.col,rvCur.id);m.textContent=ghOn()?'Photos deleted here and from the club’s online copy.':'Photos deleted from this device.';dl.remove();document.querySelectorAll('#rv .rvimgs').forEach(x=>x.remove())}catch(err){m.textContent='The photos could not be deleted.'}}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('rv')&&!$('rv').hidden)closeReview()});
 practiceUI();
@@ -1828,18 +1828,21 @@ $('sendpc').addEventListener('click',async()=>{
 });
 async function importPackages(files){
   let n=0,bad=0;
-  for(const f of files){try{const pk=JSON.parse(await f.text());
-    if(!pk||pk.type!=='cpp-movement-screen'||!['screens','practice'].includes(pk.col)||!/^[A-Za-z0-9-]+$/.test(String(pk.id))||!pk.rec||typeof pk.rec!=='object'){bad++;continue}
+  for(const f of files){try{const pk=JSON.parse(await f.text());const r=await importOne(pk,false);if(r==='bad'){bad++;continue}if(r==='ok'){n++;ghQueue(pk.col,pk.id)}}catch(e){bad++}}
+  return {n,bad};
+}
+async function importOne(pk,remote){
+    if(!pk||pk.type!=='cpp-movement-screen'||!['screens','practice'].includes(pk.col)||!/^[A-Za-z0-9-]+$/.test(String(pk.id))||!pk.rec||typeof pk.rec!=='object')return 'bad';
     const ref=db.doc(pk.col+'/'+pk.id),cur=await ref.get(),old=cur.exists?cur.data():null;
-    const rec={...pk.rec,fromPhone:true};delete rec.id;delete rec.col;if(old&&old.review&&!rec.review)rec.review=old.review;
+    if(remote&&old&&(old.upd||0)>(pk.rec.upd||0))return 'older';
+    const rec={...pk.rec};if(!remote)rec.fromPhone=true;delete rec.id;delete rec.col;if(old&&old.review&&!rec.review)rec.review=old.review;
     let k=0;const shots={};for(const t in (pk.shots||{})){const a=(pk.shots[t]||[]).filter(x=>x&&typeof x.src==='string'&&/^data:image\/(jpeg|png);base64,/.test(x.src)).map(x=>({n:String(x.n||''),src:x.src}));if(a.length){shots[t]=a;k+=a.length}}
-    if(k){await shotPut(pk.id,{ts:Date.now(),shots});thumbs.delete(pk.id)}rec.shots=k||rec.shots||0;
+    if(k){await shotPut(pk.id,{ts:Date.now(),shots});thumbs.delete(pk.id)}else if(remote&&!rec.shots){try{await shotDel(pk.id)}catch(e){}thumbs.delete(pk.id)}rec.shots=k||rec.shots||0;
     await ref.set(rec);
     if(pk.col==='screens'&&rec.memberId&&/^[A-Za-z0-9-]+$/.test(rec.memberId)){const mr=db.doc('members/'+rec.memberId),ms=await mr.get();
       const base=pk.member&&typeof pk.member==='object'?{...pk.member}:{name:rec.name,nameLc:String(rec.name||'').toLowerCase(),phone:rec.phone,email:rec.email,trainer:rec.trainer,lastScreen:rec.date,lastTs:rec.ts,lastScore:rec.overall,lastScreenId:pk.id,nextRetest:rec.retest,status:(rec.outcome||{}).status||'screened'};delete base.id;
       if(!ms.exists)await mr.set({...base,created:Date.now()});else if((ms.data().lastTs||0)<=(rec.ts||0))await mr.update({lastScreen:rec.date,lastTs:rec.ts,lastScore:rec.overall,lastScreenId:pk.id,nextRetest:rec.retest})}
-    n++}catch(e){bad++}}
-  return {n,bad};
+    return 'ok';
 }
 $('dash').addEventListener('click',e=>{if(e.target.id==='rv-add')$('rv-file').click()});
 document.addEventListener('change',async e=>{if(e.target.id!=='rv-file')return;const fs=[...(e.target.files||[])];e.target.value='';if(!fs.length)return;
@@ -1855,6 +1858,63 @@ function sellPrep(s){
   ${top.length?`<p><b>Show ${esc(fn)} the photo, then say it simply:</b></p><ol class="rvfl">${top.map(f=>`<li><b>${esc(f.n)}.</b> ${esc(PLAIN[f.id]?PLAIN[f.id][0]:'')}</li>`).join('')}</ol>`:'<p>Movement looks clean. Sell keeping it that way as they get stronger.</p>'}
   <p class="status">Tie each fix to their goal, offer the session, and book the retest before they leave.</p></section>`;
 }
+/* ---------- automatic sync to the club's private GitHub repository ---------- */
+var GH_REPO='Kalombo1/movement-screen-data',GH_KEY='cppMsApp.ghToken',GH_SHA='cppMsApp.ghSha',GH_Q='cppMsApp.ghQueue',ghBusy=false,ghT=null,ghLast='';
+function ghTok(){try{return localStorage.getItem(GH_KEY)||''}catch(e){return ''}}
+function ghOn(){return !!ghTok()}
+function ghShas(){try{return JSON.parse(localStorage.getItem(GH_SHA)||'{}')}catch(e){return {}}}
+function ghSetSha(p,v){const m=ghShas();if(v)m[p]=v;else delete m[p];try{localStorage.setItem(GH_SHA,JSON.stringify(m))}catch(e){}}
+function ghQ(){try{return JSON.parse(localStorage.getItem(GH_Q)||'[]')}catch(e){return []}}
+function ghSetQ(q){try{localStorage.setItem(GH_Q,JSON.stringify(q))}catch(e){}}
+async function ghApi(path,opt){const o=opt||{};const r=await fetch('https://api.github.com/repos/'+GH_REPO+path,{method:o.method||'GET',cache:'no-store',headers:{Authorization:'Bearer '+ghTok(),Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(o.body?{'Content-Type':'application/json'}:{})},body:o.body?JSON.stringify(o.body):undefined});
+  if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}return o.raw?r.text():r.json()}
+function b64(str){const u=new TextEncoder().encode(str);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function ghQueue(col,id){if(!ghOn()||!col||!id)return;const q=ghQ().filter(x=>!(x.col===col&&x.id===id));q.push({col,id,v:Date.now()});ghSetQ(q);clearTimeout(ghT);ghT=setTimeout(ghPush,8000)}
+async function ghPush(){
+  if(!ghOn()||ghBusy)return;if(saving||collecting){clearTimeout(ghT);ghT=setTimeout(ghPush,5000);return}ghBusy=true;let fails=0;const done=[];
+  try{for(const it of ghQ()){const path=`${it.col}/${it.id}.json`;
+      try{const pk=await screenPackage(it.col,it.id);if(!pk){done.push(it);continue}const content=b64(JSON.stringify(pk));
+        const put=sha=>ghApi('/contents/'+path,{method:'PUT',body:{message:`${it.col==='practice'?'Practice':'Screen'} ${it.id}`,content,...(sha?{sha}:{})}});
+        let res;try{res=await put(ghShas()[path])}catch(e){if(e.status===409||e.status===422){let sha;try{sha=(await ghApi('/contents/'+path)).sha}catch(x){}res=await put(sha)}else throw e}
+        ghSetSha(path,res&&res.content&&res.content.sha);done.push(it);ghLast='Synced '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
+      catch(e){fails++;ghLast=e.status===401||e.status===403||e.status===404?'The sync key was refused. Check it in Settings.':'Waiting for a connection to sync.'}}
+  }finally{const d=new Set(done.map(x=>x.col+'/'+x.id+'/'+x.v));ghSetQ(ghQ().filter(x=>!d.has(x.col+'/'+x.id+'/'+x.v)));ghBusy=false;
+    if(fails){clearTimeout(ghT);ghT=setTimeout(ghPush,60000)}else if(ghQ().length){clearTimeout(ghT);ghT=setTimeout(ghPush,3000)}ghStatus()}
+}
+
+async function ghPull(){
+  if(!ghOn()||ghBusy||!db)return;ghBusy=true;let added=0;
+  try{const tree=await ghApi('/git/trees/HEAD?recursive=1'),known=ghShas(),pend=new Set(ghQ().map(x=>x.col+'/'+x.id+'.json'));
+    for(const f of (tree.tree||[])){if(f.type!=='blob'||!/^(screens|practice)\/[A-Za-z0-9-]+\.json$/.test(f.path)||known[f.path]===f.sha||pend.has(f.path))continue;
+      try{const pk=JSON.parse(await ghApi('/contents/'+f.path,{raw:true}));const r=await importOne(pk,true);ghSetSha(f.path,f.sha);if(r==='ok')added++}catch(e){}}
+    ghLast='Checked '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+(added?` · ${added} new or updated`:'');
+  }catch(e){ghLast=e.status===401||e.status===403||e.status===404?'The sync key was refused. Check it in Settings.':'Can’t reach online storage right now.'}
+  finally{ghBusy=false;ghStatus();if(added&&!$('sec-dash').hidden)renderDash()}
+}
+function ghStatus(){const el=$('gh-status');if(el)el.textContent=ghOn()?(ghLast||'Sync is on.')+(ghQ().length?` · ${ghQ().length} waiting to upload`:''):'Sync is off on this device.'}
+function ghSettingsHTML(){return `<h3 class="sech">Sync screens to the club’s private storage</h3>
+  <p class="hint">With the key on a device, every screen and its photos upload on their own and show up on every other club device that has the key, phones and computers. Only put the key on club devices.</p>
+  <div class="row"><input type="password" id="gh-tok" autocomplete="off" placeholder="${ghOn()?'Key saved on this device':'Paste the sync key'}" aria-label="Sync key"><button type="button" class="go" id="gh-save">Save key</button>${ghOn()?'<button type="button" id="gh-now">Sync now</button><button type="button" id="gh-off">Remove key from this device</button>':''}</div>
+  <p class="status" id="gh-status" role="status" aria-live="polite"></p>`}
+document.addEventListener('click',async e=>{
+  if(e.target.id==='gh-save'){const v=$('gh-tok').value.trim(),st=$('gh-status');if(!v){st.textContent='Paste the key first.';return}
+    const prev=ghTok();try{localStorage.setItem(GH_KEY,v)}catch(err){}st.textContent='Checking the key…';
+    try{const r=await ghApi('');if(!r.private){st.textContent='That storage is not private. Nothing was saved.';throw 0}
+      if(!(r.permissions&&r.permissions.push)){st.textContent='That key can read but not save. Make a key with Contents: Read and write.';throw 0}
+      $('gh-tok').value='';ghLast='Key saved. Syncing…';renderSettings();ghStatus();
+      const q=ghQ(),have=new Set(q.map(x=>x.col+'/'+x.id));for(const s of screensCache)if(!have.has('screens/'+s.id))q.push({col:'screens',id:s.id,v:Date.now()});for(const s of practiceCache)if(!have.has('practice/'+s.id))q.push({col:'practice',id:s.id,v:Date.now()});ghSetQ(q);
+      await ghPull();ghPush()}
+    catch(err){try{prev?localStorage.setItem(GH_KEY,prev):localStorage.removeItem(GH_KEY)}catch(x){}if(err)st.textContent='That key did not work. Check it and try again.'}}
+  if(e.target.id==='gh-now'){ghLast='Syncing…';ghStatus();await ghPull();ghPush()}
+  if(e.target.id==='gh-off'){if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='Tap again to remove the key';return}try{localStorage.removeItem(GH_KEY)}catch(x){}renderSettings();ghStatus()}
+});
+(async()=>{for(let i=0;i<120&&!db;i++)await new Promise(r=>setTimeout(r,150));if(!db||!ghOn())return;
+  setTimeout(()=>{ghPull().then(()=>{if(ghQ().length)ghPush()})},1500);
+  setInterval(()=>{if(document.visibilityState==='visible')ghPull()},120000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ghPull()});
+  window.addEventListener('online',()=>{ghPull();ghPush()});
+})();
+
 }
 </script>
 </body></html>
