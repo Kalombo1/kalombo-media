@@ -220,7 +220,7 @@ td{border:1px solid var(--line);padding:8px 10px;vertical-align:top}td:first-chi
 <p class="status" id="f-agenote" role="status" aria-live="polite"></p><div class="fout" id="f-out"></div></section>
 <div class="row ropts"><label for="r-lang">Report language</label><select id="r-lang"><option value="en">English</option><option value="es">Español</option><option value="both">English + Español</option></select><label for="r-coach">Coach to recommend</label><select id="r-coach"></select></div>
 <div id="quotebox" class="quotebox" hidden><b>Retest: capture their words</b><p class="hint">Ask: "What feels different since your first screen?" Write it in their words.</p><textarea id="q-text" aria-label="Member's words" placeholder="e.g. I can get up off the floor without holding on now."></textarea><label class="chk"><input type="checkbox" id="q-ok"> They agree we can share this with their first name</label></div>
-<div class="actions"><button id="savescreen" class="go" hidden>Save to member history</button><button id="savereport" hidden>Save report</button><button id="copy">Copy summary</button><button id="copymember" type="button">Copy text for member</button><button id="card" type="button">Share card</button><label class="chk"><input type="checkbox" id="card-ok"> Member OK to share</label><label class="chk"><input type="checkbox" id="card-name" checked> Show first name</label><button id="reset">Start a new member</button><span class="status" id="cstat" role="status" aria-live="polite"></span></div>
+<div class="actions"><button id="savescreen" class="go" hidden>Save to member history</button><button id="sendreport" type="button" class="go">Send report to member</button><button id="savereport" hidden>Save report</button><button id="copy">Copy summary</button><button id="copymember" type="button">Copy text for member</button><button id="card" type="button">Share card</button><label class="chk"><input type="checkbox" id="card-ok"> Member OK to share</label><label class="chk"><input type="checkbox" id="card-name" checked> Show first name</label><button id="reset">Start a new member</button><span class="status" id="cstat" role="status" aria-live="polite"></span></div>
 <details class="talk" id="talk"><summary>Talk track for this member</summary><div id="talkbody"></div></details>
 <p class="status" id="savenote" role="status" aria-live="polite"></p>
 <div class="safety"><b>Not a diagnosis.</b> Angles come from a 2-D camera image and shift with camera angle; film square-on from hip height. Tight and weak muscles listed are likely contributors. Stop and refer out if a movement causes pain. Retest about every 4 weeks.</div>
@@ -1655,6 +1655,22 @@ $('settings').addEventListener('change',async e=>{
   try{const o=JSON.parse(await f.text());const n=window.__msDB._import(o,true);m.textContent=`Restored ${n} record${n===1?'':'s'}.`;if(typeof renderMembers==='function'&&!$('sec-members').hidden)renderMembers()}
   catch(err){m.textContent='That file is not a Movement Screen backup.'}e.target.value=''});
 async function DL_SAVE(filename,data){const d=dl||await claude.use('downloads');return d.save({filename,data})}
+
+/* ---------- standalone app: send the report with the phone's share sheet ---------- */
+$('sendreport').addEventListener('click',async()=>{
+  const st=$('cstat'),snap=snapshot(),who=(snap.member||'member').replace(/[^A-Za-z0-9-]+/g,'-').replace(/^-+|-+$/g,'')||'member';
+  const fname=`Movement-Screen-Report_${who}_${snap.date}.html`,email=($('m-email')&&$('m-email').value.trim())||'';
+  st.textContent='Building the report…';
+  let data;try{data=await reportHTML()}catch(e){st.textContent='The report could not be built.';return}
+  const file=new File([data],fname,{type:'text/html'}),first=String(snap.member||'').trim().split(/\s+/)[0]||'there';
+  const msg=`Hi ${first}, here is your Movement Screen report from Crunch Pembroke Pines. Open the attached file to see your results and home moves. Your retest is on ${niceDate(retestDate())}.`;
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'Your Movement Screen report',text:msg});st.textContent=email?`Report shared. Member email on file: ${email}`:'Report shared.'}
+    catch(e){st.textContent=e&&e.name==='AbortError'?'Not sent.':'The share sheet could not open. Use Save report and attach the file to an email.'}
+    return}
+  try{await DL_SAVE(fname,data);st.textContent='This browser can’t attach files to a message. The report was downloaded: attach it to an email'+(email?` to ${email}.`:'.')}
+  catch(e){st.textContent='The report could not be saved here.'}
+});
 
 switchTest('squat');
 (async()=>{try{if(window.claude&&claude.use){const s=await claude.use('sample');if(s){let ok=true;try{ok=!!(await s.limits()).images}catch(e){}sample=ok?s:null}}}catch(e){}updateGo()})();
