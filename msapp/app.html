@@ -48,6 +48,10 @@ body{font-family:Jost,Barlow,"Helvetica Neue",Arial,sans-serif}.go,button.go{bac
 .rvsell{margin:18px 0;padding:12px 16px;border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;background:var(--card)}.rvsell h3{margin-top:0}.rvwarn{color:var(--amb)}
 .rvimgs figure{cursor:zoom-in}.rvimgs figure.big{grid-column:1/-1;cursor:zoom-out}.rvadd{gap:10px;flex-wrap:wrap;align-items:center}
 @media(min-width:900px){.rvimgs{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}}
+.rvba{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.rvba figure{margin:0}.rvba img{width:100%;border-radius:8px;display:block;background:#000}.rvba figcaption{font-size:14px;color:var(--mut);margin-top:4px}
+.rvsh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rvsh .lang button{min-height:36px}
+.rvkey fieldset{margin:8px 0}.rvkey .chk{display:flex;gap:8px;align-items:center;margin:4px 0}
+#appnav .hasnote{border-color:var(--ok);color:var(--ok)}
 </style></head><body>
 
 <style>
@@ -1037,7 +1041,7 @@ async function saveScreen(ev){
     if(snap.exists)await ref.update(mem);else await ref.set({...mem,created:now.getTime()});
     curMember={id:mid,...mem};savedScreenId=sid;
     if(m.consent.film){const n=await keepShots(sid);if(n!=null&&n!==rec.shots)await db.doc('screens/'+sid).update({shots:n})}
-    ghQueue('screens',sid);msg(`${auto?'Auto-saved':'Saved'} to ${m.name}’s history${overall!=null?' (overall '+overall+'/100)':''}. Retest on ${niceDate(retestDate())}.`);
+    ghQueue('screens',sid);if(m.consent.contact)hsQueue(sid);msg(`${auto?'Auto-saved':'Saved'} to ${m.name}’s history${overall!=null?' (overall '+overall+'/100)':''}. Retest on ${niceDate(retestDate())}.`);
   }catch(e){msg(e&&e.code==='quota_exceeded'?'The history is full. Ask the page owner to clear old records.':e&&e.code==='invalid_argument'?'You don’t have permission to save here. Ask Kalombo to share the page with you as a Contributor.':'That did not save. Check the connection and try again.',true)}
   finally{$('savescreen').disabled=false;saving=false}
 }
@@ -1754,7 +1758,7 @@ function reviewHTML(){
   const pr={};for(const s of all)if(s.col==='practice'){const t=s.trainer||'—';pr[t]=(pr[t]||0)+1}
   const opt=(v,l,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
   const nf=s=>Object.values(s.tests||{}).reduce((a,t)=>a+((t.faults||[]).length),0);
-  const card=s=>`<button type="button" class="rvc" data-rv="${esc(s.col)}|${esc(s.id)}"><span class="rvth"><img data-thumb="${esc(s.id)}" alt="" hidden></span><span class="rvtx"><span><b>${esc(s.name||'Practice screen')}</b>${s.col==='practice'?' <span class="pill p-possible">Practice</span>':''}${s.isRetest?' <span class="pill p-nv">Retest</span>':''}</span><small>${esc(s.trainer||'—')} · ${esc(s.date||'')} · ${s.overall==null?'—':esc(s.overall)}/100 · ${nf(s)} fault${nf(s)===1?'':'s'}${s.shots?` · ${s.shots} photo${s.shots===1?'':'s'}`:''}</small></span><span class="pill ${isDone(s)?'p-good':'p-yes'}">${isDone(s)?'Reviewed':'Needs review'}</span></button>`;
+  const card=s=>`<button type="button" class="rvc" data-rv="${esc(s.col)}|${esc(s.id)}"><span class="rvth"><img data-thumb="${esc(s.id)}" alt="" hidden></span><span class="rvtx"><span><b>${esc(s.name||'Practice screen')}</b>${s.col==='practice'?' <span class="pill p-possible">Practice</span>':''}${s.isRetest?' <span class="pill p-nv">Retest</span>':''}${isNewNote(s)?' <span class="pill p-good">New coaching note</span>':''}${accOf(s)!=null?` <span class="pill p-nv">Accuracy ${accOf(s)}%</span>`:''}</span><small>${esc(s.trainer||'—')} · ${esc(s.date||'')} · ${s.overall==null?'—':esc(s.overall)}/100 · ${nf(s)} fault${nf(s)===1?'':'s'}${s.shots?` · ${s.shots} photo${s.shots===1?'':'s'}`:''}</small></span><span class="pill ${isDone(s)?'p-good':'p-yes'}">${isDone(s)?'Reviewed':'Needs review'}</span></button>`;
   setTimeout(fillThumbs,0);setTimeout(storeNote,0);
   return `<h3 class="sech">Review &amp; coaching <small>(${need} need${need===1?'s':''} review)</small></h3>
   <div class="row rvadd"><button type="button" id="rv-add">Add screens from a phone</button><input type="file" id="rv-file" accept=".json,application/json" multiple hidden><span class="status" id="rv-addmsg" role="status" aria-live="polite"></span></div>
@@ -1764,13 +1768,14 @@ function reviewHTML(){
   <label for="rv-tr">Trainer</label><select id="rv-tr">${opt('','All trainers',rvF.tr)}${trs.map(t=>opt(t,t,rvF.tr)).join('')}</select></div>
   ${Object.keys(pr).length?`<p class="status">Practice screens this period: ${Object.entries(pr).sort((a,b)=>b[1]-a[1]).map(([t,c])=>`${esc(t)} ${c}`).join(' · ')}</p>`:''}
   ${L.length?`<div class="rvlist">${L.slice(0,rvF.n).map(card).join('')}</div>${L.length>rvF.n?`<button type="button" id="rv-more">Show more (${L.length-rvF.n})</button>`:''}`:'<p class="status">Nothing here for this filter.</p>'}
+  ${accBoard(all)}
   <p class="hint" id="rv-store"></p>`;
 }
 async function fillThumbs(){for(const im of document.querySelectorAll('img[data-thumb]')){const id=im.dataset.thumb;let src=thumbs.get(id);
   if(src===undefined){const r=await shotGet(id);const f=r&&r.shots&&Object.values(r.shots)[0];src=f&&f[0]?await shrink(f[0].src,160):'';thumbs.set(id,src)}
   if(src&&im.isConnected){im.src=src;im.hidden=false}}}
 async function storeNote(){const el=$('rv-store');if(!el)return;const k=await shotKeys();let mb='';try{const e=await navigator.storage.estimate();if(e&&e.usage)mb=` (about ${Math.max(1,Math.round(e.usage/1048576))} MB used)`}catch(e){}
-  el.textContent=`${ghOn()?'Screens and photos sync to the club’s private online storage, so they show up on every club device with the key. ':'Photos are kept on this device only. '}${k.length} screen${k.length===1?'':'s'} with photos here${mb}.`}
+  el.textContent=`${ghOn()?'Screens and photos sync to the club’s private online storage, so they show up on every club device with the key. ':'Photos are kept on this device only. '}${k.length} screen${k.length===1?'':'s'} with photos here${mb}. Photos of guests who never joined, and practice photos, are removed after 12 months.`}
 $('dash').addEventListener('change',e=>{const m={'rv-st':'st','rv-ty':'ty','rv-tr':'tr'}[e.target.id];if(m){rvF[m]=e.target.value;rvF.n=12;renderDash()}});
 $('dash').addEventListener('click',e=>{if(e.target.id==='rv-more'){rvF.n+=12;renderDash();return}const b=e.target.closest('[data-rv]');if(b){const [c,id]=b.dataset.rv.split('|');openReview(c,id,b)}});
 
@@ -1788,15 +1793,18 @@ async function openReview(col,id,from){
   box.innerHTML=`<div class="mmin rvin"><div class="mmtop"><h2 id="rv-h">${esc(s.name||'Practice screen')}</h2><button type="button" data-rvx>Close</button></div>
   <p class="status">${col==='practice'?'<span class="pill p-possible">Practice</span> ':''}Trainer: <b>${esc(s.trainer||'—')}</b> · ${esc(s.date||'')}${s.isRetest?' · Retest':''} · Overall <b>${s.overall==null?'—':esc(s.overall)}/100</b></p>
   ${s.goal?`<p><b>Goal:</b> ${esc(s.goal)}</p>`:''}
+  ${await beforeAfter(s,col,shots)}
   ${Object.keys(shots).length?'':'<p class="status">No photos kept for this screen. It was saved before photo-keeping started, without the OK to film, or on another device.</p>'}
   ${keys.map(sec).join('')}
   ${col==='screens'?sellPrep(s):''}
+  ${keyHTML(s)}
+  ${col==='screens'?outcomeHTML(s):''}
   ${s.notes?`<p><b>Trainer notes:</b> ${esc(s.notes)}</p>`:''}
   <label for="rv-note" class="rvlab">Coaching notes for ${esc(s.trainer?firstName(s.trainer):'the trainer')}</label><textarea id="rv-note" rows="4" placeholder="What they saw right, what they missed, the cue to use next time">${esc(rv.note||'')}</textarea>
   ${rv.at?`<p class="status">Last reviewed ${esc(new Date(rv.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))}${rv.status==='reviewed'?'':' · marked for another look'}</p>`:''}
   <div class="row"><button type="button" class="go" data-rvsave="reviewed">Mark reviewed</button><button type="button" data-rvsave="need">Needs another look</button>${Object.keys(shots).length?'<button type="button" data-rvdel>Delete photos</button>':''}<button type="button" data-rvsend>Send to computer</button></div>
   <p class="status" id="rv-msg" role="status" aria-live="polite"></p></div>`;
-  document.body.classList.add('mmopen');box.hidden=false;box.scrollTop=0;box.querySelector('[data-rvx]').focus();
+  markSeen(s);document.body.classList.add('mmopen');box.hidden=false;box.scrollTop=0;box.querySelector('[data-rvx]').focus();
 }
 function closeReview(){const b=$('rv');if(!b)return;b.hidden=true;b.innerHTML='';document.body.classList.remove('mmopen');rvCur=null;if(rvBack&&rvBack.isConnected)rvBack.focus()}
 async function rvClick(e){
@@ -1804,7 +1812,9 @@ async function rvClick(e){
   const sv=e.target.closest('[data-rvsave]'),dl=e.target.closest('[data-rvdel]');if(!rvCur)return;const ref=db.doc(rvCur.col+'/'+rvCur.id),m=$('rv-msg');
   if(e.target.closest('[data-rvsend]')){await sendPackage(rvCur.col,rvCur.id,t=>{m.textContent=t});return}
   const fig=e.target.closest('.rvimgs figure');if(fig){fig.classList.toggle('big');return}
-  if(sv){try{await ref.update({upd:Date.now(),review:{status:sv.dataset.rvsave,note:$('rv-note').value.trim().slice(0,2000),at:Date.now(),by:meId||''}});ghQueue(rvCur.col,rvCur.id);m.textContent=sv.dataset.rvsave==='reviewed'?'Saved. Marked as reviewed.':'Saved. It stays in the Needs review list.';if(sv.dataset.rvsave==='reviewed')setTimeout(closeReview,700)}catch(err){m.textContent='That did not save.'}}
+  const lb=e.target.closest('[data-rvl]');if(lb){rvLang=lb.dataset.rvl;const s=(rvCur.col==='practice'?practiceCache:screensCache).find(x=>x.id===rvCur.id);const old=document.querySelector('#rv .rvsell');if(s&&old)old.outerHTML=sellPrep(s);return}
+  const ob=e.target.closest('[data-rvout]');if(ob){await saveOutcome(ref,m);return}
+  if(sv){try{await ref.update({upd:Date.now(),review:{key:readKey(),status:sv.dataset.rvsave,note:$('rv-note').value.trim().slice(0,2000),at:Date.now(),by:meId||''}});ghQueue(rvCur.col,rvCur.id);m.textContent=sv.dataset.rvsave==='reviewed'?'Saved. Marked as reviewed.':'Saved. It stays in the Needs review list.';if(sv.dataset.rvsave==='reviewed')setTimeout(closeReview,700)}catch(err){m.textContent='That did not save.'}}
   if(dl){if(dl.dataset.sure!=='1'){dl.dataset.sure='1';dl.textContent='Tap again to delete these photos';return}
     try{await shotDel(rvCur.id);thumbs.delete(rvCur.id);await ref.update({shots:0,upd:Date.now()});ghQueue(rvCur.col,rvCur.id);m.textContent=ghOn()?'Photos deleted here and from the club’s online copy.':'Photos deleted from this device.';dl.remove();document.querySelectorAll('#rv .rvimgs').forEach(x=>x.remove())}catch(err){m.textContent='The photos could not be deleted.'}}
 }
@@ -1853,14 +1863,16 @@ $('dash').addEventListener('click',e=>{if(e.target.id==='rv-add')$('rv-file').cl
 document.addEventListener('change',async e=>{if(e.target.id!=='rv-file')return;const fs=[...(e.target.files||[])];e.target.value='';if(!fs.length)return;
   const r=await importPackages(fs);rvF.st='need';renderDash();const m=$('rv-addmsg');if(m)m.textContent=(r.n?`Added ${r.n} screen${r.n===1?'':'s'} with photos. They are in the list below.`:'')+(r.bad?` ${r.bad} file${r.bad===1?' was':'s were'} not a Movement Screen.`:'')});
 
+var rvLang='en';
 function sellPrep(s){
+  const es=rvLang==='es',L=(en,sp)=>es?sp:en;
   const fl=[];for(const k of Object.keys(s.tests||{}))for(const f of (s.tests[k].faults||[]))if(f.status!=='watch'){const it=itemById(f.id);fl.push({id:f.id,n:it?it.n:f.id})}
   const top=fl.slice(0,3),fn=firstName(s.name||'');
-  return `<section class="rvsell"><h3>Before you sell</h3>
-  <p><b>Score:</b> ${s.overall==null?'—':esc(s.overall)}/100${s.isRetest?' (retest)':''} · <b>Retest:</b> ${esc(s.retest?niceDate(new Date(s.retest+'T12:00:00')):'—')}</p>
-  <p><b>Their goal:</b> ${s.goal?esc(s.goal):'<span class="status">Not recorded. Ask for it before you offer anything.</span>'}</p>
+  return `<section class="rvsell"><div class="rvsh"><h3>Before you sell</h3><div class="lang"><button type="button" data-rvl="en" aria-pressed="${!es}">English</button><button type="button" data-rvl="es" aria-pressed="${es}">Español</button></div></div>
+  <p><b>${L('Score','Puntaje')}:</b> ${s.overall==null?'—':esc(s.overall)}/100${s.isRetest?L(' (retest)',' (nueva evaluación)'):''} · <b>${L('Retest','Nueva evaluación')}:</b> ${esc(s.retest?(es?new Date(s.retest+'T12:00:00').toLocaleDateString('es-US',{month:'long',day:'numeric',year:'numeric'}):niceDate(new Date(s.retest+'T12:00:00'))):'—')}</p>
+  <p><b>${L('Their goal','Su meta')}:</b> ${s.goal?esc(s.goal):'<span class="status">Not recorded. Ask for it before you offer anything.</span>'}</p>
   ${(s.pain||[]).length?'<p class="rvwarn"><b>Safety:</b> the pain check flagged something. Modify or skip those movements and refer out if it causes pain.</p>':''}
-  ${top.length?`<p><b>Show ${esc(fn)} the photo, then say it simply:</b></p><ol class="rvfl">${top.map(f=>`<li><b>${esc(f.n)}.</b> ${esc(PLAIN[f.id]?PLAIN[f.id][0]:'')}</li>`).join('')}</ol>`:'<p>Movement looks clean. Sell keeping it that way as they get stronger.</p>'}
+  ${top.length?`<p><b>${L('Show '+esc(fn)+' the photo, then say it simply:','Muéstrele la foto a '+esc(fn)+' y dígalo en palabras simples:')}</b></p><ol class="rvfl">${top.map(f=>`<li><b>${esc(f.n)}.</b> ${esc(PLAIN[f.id]?PLAIN[f.id][es?1:0]:'')}</li>`).join('')}</ol>`:`<p>${L('Movement looks clean. Sell keeping it that way as they get stronger.','Su movimiento se ve bien. El objetivo es mantenerlo así mientras se fortalece.')}</p>`}
   <p class="status">Tie each fix to their goal, offer the session, and book the retest before they leave.</p></section>`;
 }
 /* ---------- automatic sync to the club's private GitHub repository ---------- */
@@ -1897,7 +1909,7 @@ async function ghPull(){
   finally{ghBusy=false;ghStatus();if(added&&!$('sec-dash').hidden)renderDash()}
 }
 function ghStatus(){const el=$('gh-status');if(el)el.textContent=ghOn()?(ghLast||'Sync is on.')+(ghQ().length?` · ${ghQ().length} waiting to upload`:''):'Sync is off on this device.'}
-function ghSettingsHTML(){return `<h3 class="sech">Sync screens to the club’s private storage</h3>
+function ghSettingsHTML(){return deviceHTML()+`<h3 class="sech">Sync screens to the club’s private storage</h3>
   <p class="hint">With the key on a device, every screen and its photos upload on their own and show up on every other club device that has the key, phones and computers. Only put the key on club devices.</p>
   <div class="row"><input type="password" id="gh-tok" autocomplete="off" placeholder="${ghOn()?'Key saved on this device':'Paste the sync key'}" aria-label="Sync key"><button type="button" class="go" id="gh-save">Save key</button>${ghOn()?'<button type="button" id="gh-now">Sync now</button><button type="button" id="gh-off">Remove key from this device</button>':''}</div>
   <p class="status" id="gh-status" role="status" aria-live="polite"></p>`}
@@ -1919,6 +1931,82 @@ document.addEventListener('click',async e=>{
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ghPull()});
   window.addEventListener('online',()=>{ghPull();ghPush()});
 })();
+
+/* ---------- this device's trainer, coaching-note alerts ---------- */
+const ME_KEY='cppMsApp.me',SEEN_KEY='cppMsApp.seenNotes';
+function meT(){return lsGet(ME_KEY)||''}
+function seenMap(){try{return JSON.parse(lsGet(SEEN_KEY)||'{}')}catch(e){return {}}}
+function isNewNote(s){const r=s.review;return !!(meT()&&s.trainer===meT()&&r&&r.at&&(r.note||r.status==='reviewed')&&r.by!==meId&&(seenMap()[s.id]||0)<r.at)}
+function markSeen(s){if(!isNewNote(s))return;const m=seenMap();m[s.id]=Date.now();lsSet(SEEN_KEY,JSON.stringify(m));noteBadge()}
+function noteBadge(){const b=document.querySelector('#appnav [data-sec="dash"]');if(!b)return;const n=[...screensCache,...practiceCache].filter(isNewNote).length;
+  b.textContent=n?`Dashboard (${n} new note${n===1?'':'s'})`:'Dashboard';b.classList.toggle('hasnote',!!n)}
+setInterval(noteBadge,4000);
+function deviceHTML(){const me=meT();return `<h3 class="sech">Whose device is this?</h3><p class="hint">Pick the trainer who uses this phone. Their Review list opens on their own screens, and they get an alert when you leave coaching notes. Leave it on "Shared" for a club tablet or your computer.</p>
+  <div class="row"><select id="me-sel" aria-label="This device belongs to"><option value="">Shared device (all trainers)</option>${TRAINERS.filter(t=>t!=='Other').map(t=>`<option${t===me?' selected':''}>${esc(t)}</option>`).join('')}</select><span class="status" id="me-msg" role="status" aria-live="polite"></span></div>`}
+document.addEventListener('change',e=>{if(e.target.id!=='me-sel')return;lsSet(ME_KEY,e.target.value);if(!e.target.value){try{localStorage.removeItem(ME_KEY)}catch(x){}}rvF.tr=e.target.value;if(e.target.value)$('m-trainer').value=e.target.value;$('me-msg').textContent='Saved.';noteBadge()});
+if(meT()){rvF.tr=meT();rvF.st='all'}
+
+/* ---------- before / after photos ---------- */
+async function beforeAfter(s,col,shots){
+  if(col!=='screens'||!s.memberId)return '';
+  const hist=screensCache.filter(x=>x.memberId===s.memberId&&x.id!==s.id&&(x.ts||0)<(s.ts||0)).sort((a,b)=>a.ts-b.ts);if(!hist.length)return '';
+  const base=hist[0],bp=((await shotGet(base.id))||{}).shots||{};
+  const d=s.overall!=null&&base.overall!=null?s.overall-base.overall:null;
+  let pairs='';for(const k of Object.keys(shots)){for(const now of shots[k]){const was=(bp[k]||[]).find(x=>x.n===now.n);if(!was)continue;
+    pairs+=`<div class="rvba"><figure><img src="${was.src}" alt="Before: ${esc(now.n)}"><figcaption>${esc(base.date)} · before</figcaption></figure><figure><img src="${now.src}" alt="Now: ${esc(now.n)}"><figcaption>${esc(s.date)} · now · ${esc(TESTS[k]?TESTS[k].full:k)}, ${esc(now.n)}</figcaption></figure></div>`}}
+  return `<section class="rvsec rvbasec"><h3>Before and after</h3><p><b>Overall ${base.overall==null?'—':esc(base.overall)} → ${s.overall==null?'—':esc(s.overall)}</b>${d!=null?` <span class="pill ${d>=0?'p-good':'p-yes'}">${d>=0?'+':''}${d} points</span>`:''} <span class="status">since ${esc(base.date)} (${hist.length} earlier screen${hist.length===1?'':'s'})</span></p>
+  ${pairs||'<p class="status">No matching before photo on this device for the same view.</p>'}</section>`;
+}
+
+/* ---------- answer key and trainer accuracy ---------- */
+function keyHTML(s){
+  const tk=Object.keys(s.tests||{}).filter(k=>TESTS[k]);if(!tk.length)return '';const key=(s.review&&s.review.key)||null;
+  return `<section class="rvsec rvkey"><h3>Answer key <small>(tick what was really there)</small></h3><p class="hint">Starts with the trainer's picks. Fix it, then tap Mark reviewed to score their accuracy.</p>
+  ${tk.map(k=>{const picked=new Set((key&&key[k])||(s.tests[k].faults||[]).map(f=>f.id));return `<fieldset class="box"><legend>${esc(TESTS[k].full)}</legend>${TESTS[k].items.map(t=>`<label class="chk"><input type="checkbox" data-key="${esc(k)}" value="${esc(t.id)}"${picked.has(t.id)?' checked':''}> ${esc(t.n)}</label>`).join('')}</fieldset>`}).join('')}
+  ${accOf(s)!=null?`<p><b>${esc(firstName(s.trainer||''))}'s accuracy: ${accOf(s)}%</b></p>`:''}</section>`}
+function readKey(){const o={};document.querySelectorAll('#rv [data-key]').forEach(c=>{(o[c.dataset.key]=o[c.dataset.key]||[]);if(c.checked)o[c.dataset.key].push(c.value)});return Object.keys(o).length?o:null}
+function accOf(s){const key=s.review&&s.review.key;if(!key||s.review.status!=='reviewed')return null;let ok=0,n=0;
+  for(const k in key){if(!TESTS[k]||!s.tests||!s.tests[k])continue;const a=new Set(key[k]),b=new Set((s.tests[k].faults||[]).map(f=>f.id));for(const t of TESTS[k].items){n++;if(a.has(t.id)===b.has(t.id))ok++}}
+  return n?Math.round(ok*100/n):null}
+function accBoard(all){const by={};for(const s of all){const a=accOf(s);if(a==null)continue;const t=s.trainer||'—';(by[t]=by[t]||{p:[],m:[]})[s.col==='practice'?'p':'m'].push(a)}
+  const rows=Object.entries(by).map(([t,o])=>({t,n:o.p.length+o.m.length,np:o.p.length,a:avg([...o.p,...o.m])})).sort((x,y)=>y.a-x.a);
+  if(!rows.length)return '<h3 class="sech">Trainer accuracy</h3><p class="status">Shows up once you score screens with the answer key.</p>';
+  return `<h3 class="sech">Trainer accuracy <small>(reviewed screens this period)</small></h3><div class="scroll"><table class="stack"><thead><tr><th>Trainer</th><th>Accuracy</th><th>Scored</th><th>Practice</th><th>Ready?</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.t)}</td><td>${r.a}%</td><td>${r.n}</td><td>${r.np}</td><td>${r.a>=85&&r.n>=5?'<span class="pill p-good">Ready</span>':r.n<5?'<span class="pill p-nv">Needs 5 scored</span>':'<span class="pill p-possible">Keep practicing</span>'}</td></tr>`).join('')}</tbody></table></div><p class="hint">Ready = 85% or better over at least 5 scored screens.</p>`}
+
+/* ---------- outcome from the review panel ---------- */
+function outcomeHTML(s){const o=s.outcome||{};return `<section class="rvsec"><h3>Outcome</h3><div class="row"><select id="rv-out" aria-label="Outcome">${OUTCOMES.map(([k,l])=>`<option value="${k}"${(o.status||'screened')===k?' selected':''}>${esc(l)}</option>`).join('')}</select><label for="rv-amt">Sale $</label><input id="rv-amt" type="number" min="0" inputmode="numeric" value="${esc(o.amount||'')}" style="width:110px"><button type="button" data-rvout>Save outcome</button></div></section>`}
+async function saveOutcome(ref,m){const s=screensCache.find(x=>x.id===rvCur.id);if(!s)return;const st=$('rv-out').value,amt=Math.max(0,+$('rv-amt').value||0);
+  if(st==='client'&&!amt){m.textContent='Add the sale amount for a PT client.';return}
+  const out={...(s.outcome||{}),status:st,amount:st==='client'?amt:0,at:Date.now()};
+  try{await ref.update({outcome:out,upd:Date.now()});if(s.memberId)try{await db.doc('members/'+s.memberId).update({status:st})}catch(e){}ghQueue('screens',s.id);hsQueue(s.id);m.textContent='Outcome saved.'}catch(e){m.textContent='That did not save.'}}
+
+/* ---------- screen summary to the member's HubSpot contact (text only) ---------- */
+const HS_SUM='https://api.hsforms.com/submissions/v3/integration/submit/244593597/75e2ef9c-6fc5-44dc-91b4-cedb294c1eee',HSQ='cppMsApp.hsQueue',HSSENT='cppMsApp.hsSent';
+let hsT=null;
+function hsQueue(sid){const q=new Set(JSON.parse(lsGet(HSQ)||'[]'));q.add(sid);lsSet(HSQ,JSON.stringify([...q]));clearTimeout(hsT);hsT=setTimeout(hsFlush,45000)}
+function hsSummary(s){const fl=[];for(const k of Object.keys(s.tests||{}))for(const f of (s.tests[k].faults||[])){const it=itemById(f.id);fl.push(it?it.n:f.id)}
+  const first=screensCache.filter(x=>x.memberId===s.memberId).sort((a,b)=>a.ts-b.ts)[0],d=first&&first.id!==s.id&&first.overall!=null&&s.overall!=null?s.overall-first.overall:null;
+  const o=OUTCOMES.find(x=>x[0]===((s.outcome||{}).status||'screened'));
+  return [`Movement Screen ${s.date} with ${s.trainer||'a trainer'}${s.isRetest?' (retest)':''}.`,`Overall ${s.overall==null?'—':s.overall}/100${d!=null?` (${d>=0?'+':''}${d} since ${first.date})`:''}.`,s.goal?`Goal: ${s.goal}.`:'',fl.length?`Top fixes: ${fl.slice(0,3).join('; ')}.`:'No faults ticked.',`Retest: ${s.retest||'—'}.`,`Outcome: ${o?o[1]:'Screened'}.`].filter(Boolean).join(' ').slice(0,2000)}
+async function hsFlush(){const q=JSON.parse(lsGet(HSQ)||'[]');if(!q.length)return;const sent=JSON.parse(lsGet(HSSENT)||'{}'),left=[];
+  for(const sid of q){const s=screensCache.find(x=>x.id===sid);if(!s)continue;const c=s.consent||{};
+    if(!c.contact||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email||''))continue;
+    const text=hsSummary(s);if(sent[sid]===text)continue;const parts=String(s.name||'').trim().split(/\s+/);
+    const fields=[['email',s.email],['firstname',parts[0]||''],['lastname',parts.slice(1).join(' ')],['movement_screen_summary',text]].filter(x=>x[1]).map(([name,value])=>({objectTypeId:'0-1',name,value:String(value)}));
+    try{const r=await fetch(HS_SUM,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields,context:{pageUri:'https://www.crunchpembrokepines.club/salestraining/movement-screen-app',pageName:'Movement Screen App'}})});if(!r.ok)throw 0;sent[sid]=text}catch(e){left.push(sid)}}
+  lsSet(HSSENT,JSON.stringify(sent));lsSet(HSQ,JSON.stringify(left));if(left.length){clearTimeout(hsT);hsT=setTimeout(hsFlush,120000)}}
+setTimeout(hsFlush,20000);window.addEventListener('online',()=>hsFlush());
+
+/* ---------- photo clean-up: guests who never joined, and practice photos, after 12 months ---------- */
+async function photoCleanup(){
+  if(!db)return;const day=new Date().toISOString().slice(0,10);if(lsGet('cppMsApp.cleanDay')===day)return;
+  const cut=Date.now()-365*864e5;let n=0;
+  for(const [col,list] of [['screens',screensCache],['practice',practiceCache]])for(const s of list){
+    if(!s.shots||(s.ts||0)>=cut)continue;if(col==='screens'&&!(s.guest&&!((s.outcome||{}).status==='client')))continue;
+    try{await shotDel(s.id);thumbs.delete(s.id);await db.doc(col+'/'+s.id).update({shots:0,upd:Date.now()});ghQueue(col,s.id);n++}catch(e){}}
+  lsSet('cppMsApp.cleanDay',day);
+}
+(async()=>{for(let i=0;i<200&&!(db&&dbLoaded);i++)await new Promise(r=>setTimeout(r,200));setTimeout(photoCleanup,30000);noteBadge()})();
 
 }
 </script>
