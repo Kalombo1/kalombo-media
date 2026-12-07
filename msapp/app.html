@@ -45,6 +45,9 @@ body{font-family:Jost,Barlow,"Helvetica Neue",Arial,sans-serif}.go,button.go{bac
 #rv textarea{width:100%;background:var(--card2);color:var(--ink);border:1.5px solid #55555b;border-radius:6px;padding:10px;font:inherit;margin-top:6px}
 .p-watch{color:var(--amb)}
 @media(max-width:560px){.rvc{grid-template-columns:52px minmax(0,1fr)}.rvc>.pill{grid-column:2;justify-self:start}.rvth{width:52px;height:52px}}
+.rvsell{margin:18px 0;padding:12px 16px;border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;background:var(--card)}.rvsell h3{margin-top:0}.rvwarn{color:var(--amb)}
+.rvimgs figure{cursor:zoom-in}.rvimgs figure.big{grid-column:1/-1;cursor:zoom-out}.rvadd{gap:10px;flex-wrap:wrap;align-items:center}
+@media(min-width:900px){.rvimgs{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}}
 </style></head><body>
 
 <style>
@@ -231,7 +234,7 @@ td{border:1px solid var(--line);padding:8px 10px;vertical-align:top}td:first-chi
 <p class="status" id="f-agenote" role="status" aria-live="polite"></p><div class="fout" id="f-out"></div></section>
 <div class="row ropts"><label for="r-lang">Report language</label><select id="r-lang"><option value="en">English</option><option value="es">Español</option><option value="both">English + Español</option></select><label for="r-coach">Coach to recommend</label><select id="r-coach"></select></div>
 <div id="quotebox" class="quotebox" hidden><b>Retest: capture their words</b><p class="hint">Ask: "What feels different since your first screen?" Write it in their words.</p><textarea id="q-text" aria-label="Member's words" placeholder="e.g. I can get up off the floor without holding on now."></textarea><label class="chk"><input type="checkbox" id="q-ok"> They agree we can share this with their first name</label></div>
-<div class="actions"><button id="savescreen" class="go" hidden>Save to member history</button><button id="sendreport" type="button" class="go">Send report to member</button><button id="savereport" hidden>Save report</button><button id="copy">Copy summary</button><button id="copymember" type="button">Copy text for member</button><button id="card" type="button">Share card</button><label class="chk"><input type="checkbox" id="card-ok"> Member OK to share</label><label class="chk"><input type="checkbox" id="card-name" checked> Show first name</label><button id="reset">Start a new member</button><span class="status" id="cstat" role="status" aria-live="polite"></span></div>
+<div class="actions"><button id="savescreen" class="go" hidden>Save to member history</button><button id="sendreport" type="button" class="go">Send report to member</button><button id="savereport" hidden>Save report</button><button id="sendpc" type="button">Send to computer</button><button id="copy">Copy summary</button><button id="copymember" type="button">Copy text for member</button><button id="card" type="button">Share card</button><label class="chk"><input type="checkbox" id="card-ok"> Member OK to share</label><label class="chk"><input type="checkbox" id="card-name" checked> Show first name</label><button id="reset">Start a new member</button><span class="status" id="cstat" role="status" aria-live="polite"></span></div>
 <details class="talk" id="talk"><summary>Talk track for this member</summary><div id="talkbody"></div></details>
 <p class="status" id="savenote" role="status" aria-live="polite"></p>
 <div class="safety"><b>Not a diagnosis.</b> Angles come from a 2-D camera image and shift with camera angle; film square-on from hip height. Tight and weak muscles listed are likely contributors. Stop and refer out if a movement causes pain. Retest about every 4 weeks.</div>
@@ -1749,7 +1752,8 @@ function reviewHTML(){
   const card=s=>`<button type="button" class="rvc" data-rv="${esc(s.col)}|${esc(s.id)}"><span class="rvth"><img data-thumb="${esc(s.id)}" alt="" hidden></span><span class="rvtx"><span><b>${esc(s.name||'Practice screen')}</b>${s.col==='practice'?' <span class="pill p-possible">Practice</span>':''}${s.isRetest?' <span class="pill p-nv">Retest</span>':''}</span><small>${esc(s.trainer||'—')} · ${esc(s.date||'')} · ${s.overall==null?'—':esc(s.overall)}/100 · ${nf(s)} fault${nf(s)===1?'':'s'}${s.shots?` · ${s.shots} photo${s.shots===1?'':'s'}`:''}</small></span><span class="pill ${isDone(s)?'p-good':'p-yes'}">${isDone(s)?'Reviewed':'Needs review'}</span></button>`;
   setTimeout(fillThumbs,0);setTimeout(storeNote,0);
   return `<h3 class="sech">Review &amp; coaching <small>(${need} need${need===1?'s':''} review)</small></h3>
-  <p class="hint">Every screen lands here on its own, member screens and practice screens. Open one to see the photos with the joint dots, the faults and the score, then leave coaching notes for the trainer.</p>
+  <div class="row rvadd"><button type="button" id="rv-add">Add screens from a phone</button><input type="file" id="rv-file" accept=".json,application/json" multiple hidden><span class="status" id="rv-addmsg" role="status" aria-live="polite"></span></div>
+  <p class="hint">Every screen lands here on its own, member screens and practice screens. Screened on a phone? Tap Send to computer on the phone, then Add screens from a phone here. Open a screen to see the photos with the joint dots, the faults and the score, then leave coaching notes for the trainer.</p>
   <div class="row rvf"><label for="rv-st">Show</label><select id="rv-st">${opt('need','Needs review',rvF.st)}${opt('all','All screens',rvF.st)}${opt('done','Reviewed',rvF.st)}</select>
   <label for="rv-ty">Type</label><select id="rv-ty">${opt('all','Members and practice',rvF.ty)}${opt('member','Member screens',rvF.ty)}${opt('practice','Practice screens',rvF.ty)}</select>
   <label for="rv-tr">Trainer</label><select id="rv-tr">${opt('','All trainers',rvF.tr)}${trs.map(t=>opt(t,t,rvF.tr)).join('')}</select></div>
@@ -1781,10 +1785,11 @@ async function openReview(col,id,from){
   ${s.goal?`<p><b>Goal:</b> ${esc(s.goal)}</p>`:''}
   ${Object.keys(shots).length?'':'<p class="status">No photos kept for this screen. It was saved before photo-keeping started, without the OK to film, or on another device.</p>'}
   ${keys.map(sec).join('')}
+  ${col==='screens'?sellPrep(s):''}
   ${s.notes?`<p><b>Trainer notes:</b> ${esc(s.notes)}</p>`:''}
   <label for="rv-note" class="rvlab">Coaching notes for ${esc(s.trainer?firstName(s.trainer):'the trainer')}</label><textarea id="rv-note" rows="4" placeholder="What they saw right, what they missed, the cue to use next time">${esc(rv.note||'')}</textarea>
   ${rv.at?`<p class="status">Last reviewed ${esc(new Date(rv.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))}${rv.status==='reviewed'?'':' · marked for another look'}</p>`:''}
-  <div class="row"><button type="button" class="go" data-rvsave="reviewed">Mark reviewed</button><button type="button" data-rvsave="need">Needs another look</button>${Object.keys(shots).length?'<button type="button" data-rvdel>Delete photos</button>':''}</div>
+  <div class="row"><button type="button" class="go" data-rvsave="reviewed">Mark reviewed</button><button type="button" data-rvsave="need">Needs another look</button>${Object.keys(shots).length?'<button type="button" data-rvdel>Delete photos</button>':''}<button type="button" data-rvsend>Send to computer</button></div>
   <p class="status" id="rv-msg" role="status" aria-live="polite"></p></div>`;
   document.body.classList.add('mmopen');box.hidden=false;box.scrollTop=0;box.querySelector('[data-rvx]').focus();
 }
@@ -1792,12 +1797,64 @@ function closeReview(){const b=$('rv');if(!b)return;b.hidden=true;b.innerHTML=''
 async function rvClick(e){
   if(e.target.closest('[data-rvx]'))return closeReview();
   const sv=e.target.closest('[data-rvsave]'),dl=e.target.closest('[data-rvdel]');if(!rvCur)return;const ref=db.doc(rvCur.col+'/'+rvCur.id),m=$('rv-msg');
+  if(e.target.closest('[data-rvsend]')){await sendPackage(rvCur.col,rvCur.id,t=>{m.textContent=t});return}
+  const fig=e.target.closest('.rvimgs figure');if(fig){fig.classList.toggle('big');return}
   if(sv){try{await ref.update({review:{status:sv.dataset.rvsave,note:$('rv-note').value.trim().slice(0,2000),at:Date.now(),by:meId||''}});m.textContent=sv.dataset.rvsave==='reviewed'?'Saved. Marked as reviewed.':'Saved. It stays in the Needs review list.';if(sv.dataset.rvsave==='reviewed')setTimeout(closeReview,700)}catch(err){m.textContent='That did not save.'}}
   if(dl){if(dl.dataset.sure!=='1'){dl.dataset.sure='1';dl.textContent='Tap again to delete these photos';return}
     try{await shotDel(rvCur.id);thumbs.delete(rvCur.id);await ref.update({shots:0});m.textContent='Photos deleted from this device.';dl.remove();document.querySelectorAll('#rv .rvimgs').forEach(x=>x.remove())}catch(err){m.textContent='The photos could not be deleted.'}}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('rv')&&!$('rv').hidden)closeReview()});
 practiceUI();
+/* phone -> computer: send a screen with its photos as one file, add it on the computer */
+async function screenPackage(col,id){
+  const s=(col==='practice'?practiceCache:screensCache).find(x=>x.id===id);if(!s)return null;
+  const ph=await shotGet(id),mem=col==='screens'?membersCache.find(x=>x.id===s.memberId):null;
+  return {type:'cpp-movement-screen',v:1,col,id,rec:s,member:mem||null,shots:(ph&&ph.shots)||{}};
+}
+async function sendPackage(col,id,note){
+  const pk=await screenPackage(col,id);if(!pk){note('Save the screen first.');return}
+  const who=String(pk.rec.name||'Practice').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'Screen';
+  const fname=`MovementScreen_${who}_${pk.rec.date||isoDate(new Date())}.json`,data=JSON.stringify(pk);
+  const file=new File([data],fname,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'Movement Screen for review'});note('Sent. On the computer, open the app, go to Dashboard and tap "Add screens from a phone".');return}
+    catch(e){if(e&&e.name==='AbortError'){note('Not sent.');return}}}
+  try{await DL_SAVE(fname,data);note('Saved as a file. Move it to the computer, then in the app go to Dashboard and tap "Add screens from a phone".')}catch(e){note('The file could not be made here.')}
+}
+$('sendpc').addEventListener('click',async()=>{
+  const prac=$('m-practice').checked;await saveScreen();const id=prac?practiceId:savedScreenId;
+  if(!id||!(prac?practiceCache:screensCache).some(x=>x.id===id))return;
+  await sendPackage(prac?'practice':'screens',id,t=>msg(t));
+});
+async function importPackages(files){
+  let n=0,bad=0;
+  for(const f of files){try{const pk=JSON.parse(await f.text());
+    if(!pk||pk.type!=='cpp-movement-screen'||!['screens','practice'].includes(pk.col)||!/^[A-Za-z0-9-]+$/.test(String(pk.id))||!pk.rec||typeof pk.rec!=='object'){bad++;continue}
+    const ref=db.doc(pk.col+'/'+pk.id),cur=await ref.get(),old=cur.exists?cur.data():null;
+    const rec={...pk.rec,fromPhone:true};delete rec.id;delete rec.col;if(old&&old.review&&!rec.review)rec.review=old.review;
+    let k=0;const shots={};for(const t in (pk.shots||{})){const a=(pk.shots[t]||[]).filter(x=>x&&typeof x.src==='string'&&/^data:image\/(jpeg|png);base64,/.test(x.src)).map(x=>({n:String(x.n||''),src:x.src}));if(a.length){shots[t]=a;k+=a.length}}
+    if(k){await shotPut(pk.id,{ts:Date.now(),shots});thumbs.delete(pk.id)}rec.shots=k||rec.shots||0;
+    await ref.set(rec);
+    if(pk.col==='screens'&&rec.memberId&&/^[A-Za-z0-9-]+$/.test(rec.memberId)){const mr=db.doc('members/'+rec.memberId),ms=await mr.get();
+      const base=pk.member&&typeof pk.member==='object'?{...pk.member}:{name:rec.name,nameLc:String(rec.name||'').toLowerCase(),phone:rec.phone,email:rec.email,trainer:rec.trainer,lastScreen:rec.date,lastTs:rec.ts,lastScore:rec.overall,lastScreenId:pk.id,nextRetest:rec.retest,status:(rec.outcome||{}).status||'screened'};delete base.id;
+      if(!ms.exists)await mr.set({...base,created:Date.now()});else if((ms.data().lastTs||0)<=(rec.ts||0))await mr.update({lastScreen:rec.date,lastTs:rec.ts,lastScore:rec.overall,lastScreenId:pk.id,nextRetest:rec.retest})}
+    n++}catch(e){bad++}}
+  return {n,bad};
+}
+$('dash').addEventListener('click',e=>{if(e.target.id==='rv-add')$('rv-file').click()});
+document.addEventListener('change',async e=>{if(e.target.id!=='rv-file')return;const fs=[...(e.target.files||[])];e.target.value='';if(!fs.length)return;
+  const r=await importPackages(fs);rvF.st='need';renderDash();const m=$('rv-addmsg');if(m)m.textContent=(r.n?`Added ${r.n} screen${r.n===1?'':'s'} with photos. They are in the list below.`:'')+(r.bad?` ${r.bad} file${r.bad===1?' was':'s were'} not a Movement Screen.`:'')});
+
+function sellPrep(s){
+  const fl=[];for(const k of Object.keys(s.tests||{}))for(const f of (s.tests[k].faults||[]))if(f.status!=='watch'){const it=itemById(f.id);fl.push({id:f.id,n:it?it.n:f.id})}
+  const top=fl.slice(0,3),fn=firstName(s.name||'');
+  return `<section class="rvsell"><h3>Before you sell</h3>
+  <p><b>Score:</b> ${s.overall==null?'—':esc(s.overall)}/100${s.isRetest?' (retest)':''} · <b>Retest:</b> ${esc(s.retest?niceDate(new Date(s.retest+'T12:00:00')):'—')}</p>
+  <p><b>Their goal:</b> ${s.goal?esc(s.goal):'<span class="status">Not recorded. Ask for it before you offer anything.</span>'}</p>
+  ${(s.pain||[]).length?'<p class="rvwarn"><b>Safety:</b> the pain check flagged something. Modify or skip those movements and refer out if it causes pain.</p>':''}
+  ${top.length?`<p><b>Show ${esc(fn)} the photo, then say it simply:</b></p><ol class="rvfl">${top.map(f=>`<li><b>${esc(f.n)}.</b> ${esc(PLAIN[f.id]?PLAIN[f.id][0]:'')}</li>`).join('')}</ol>`:'<p>Movement looks clean. Sell keeping it that way as they get stronger.</p>'}
+  <p class="status">Tie each fix to their goal, offer the session, and book the retest before they leave.</p></section>`;
+}
 }
 </script>
 </body></html>
