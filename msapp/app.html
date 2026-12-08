@@ -1574,7 +1574,7 @@ function renderSettings(){
   <h3 class="sech">Home-move videos</h3><p class="hint">Paste a link (https://…) to a demo video for any move. Members get it as a link in their report.</p>
   <div class="vids">${names.map(n=>`<label>${esc(n)}<input type="url" data-vid="${esc(n)}" value="${esc(VIDEOS[n]||'')}" placeholder="https://"></label>`).join('')}</div>
   <div class="row"><button type="button" class="go" id="vids-save">Save video links</button><span class="status" id="vids-msg" role="status" aria-live="polite"></span></div>
-  <p class="hint" id="appver">App version: Dec 8, 2026 (tour v2.1). Close and reopen the app to get updates.</p>
+  <p class="hint" id="appver">App version: Dec 8, 2026 (tour v2.2). Close and reopen the app to get updates.</p>
   <h3 class="sech">Back up this device</h3><p class="hint">Member history lives on this phone or tablet. Download a backup every week, and restore it on a new device.</p><div class="row"><button type="button" id="bk-save">Download backup</button><label class="btnlike" for="bk-file">Restore a backup</label><input type="file" id="bk-file" accept=".json,application/json" hidden><span class="status" id="bk-msg" role="status" aria-live="polite"></span></div>
   <h3 class="sech">Data clean-up</h3><p class="hint">Removes guests and prospects who never became PT clients and haven’t been screened in 12 months, with their saved screens. This can’t be undone.</p>
   <div class="row"><button type="button" id="clean" data-n="${stale.length}"${stale.length?'':' disabled'}>${stale.length?`Remove ${stale.length} old guest record${stale.length>1?'s':''}`:'Nothing to remove'}</button><span class="status" id="clean-msg" role="status" aria-live="polite"></span></div>`;
@@ -1922,5 +1922,5 @@ document.addEventListener('click',async e=>{
 
 }
 </script>
-<script src="https://cdn.jsdelivr.net/gh/Kalombo1/kalombo-media@f27ee19a0f8e989300c7cea19124726f75b7d554/kick/kick-app.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Kalombo1/kalombo-media@e04fa4a6a5a7bdda68459af101eba55a589471ca/kick/kick-app.js"></script>
 </body></html>
