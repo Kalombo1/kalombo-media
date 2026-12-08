@@ -253,7 +253,8 @@ td{border:1px solid var(--line);padding:8px 10px;vertical-align:top}td:first-chi
 (function(){
 var KEY='cppMsApp.db.v1',store=new Map(),subs=[];
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);for(var k in o)store.set(k,o[k])}}catch(e){}
-function persist(){try{var o={};store.forEach(function(v,k){o[k]=v});localStorage.setItem(KEY,JSON.stringify(o));return true}catch(e){return false}}
+var demo=false,realStore=null;
+function persist(){if(demo)return true;try{var o={};store.forEach(function(v,k){o[k]=v});localStorage.setItem(KEY,JSON.stringify(o));return true}catch(e){return false}}
 function notify(){subs.slice().forEach(function(f){try{f()}catch(e){}})}
 function snapOf(id,data){return{id:id,exists:data!==undefined,data:function(){return data},metadata:{fromCache:false,hasPendingWrites:false}}}
 function quota(){var e=new Error('This device is out of storage space for saved screens. Back up and clear old records in Settings.');e.code='invalid_argument';return e}
@@ -272,6 +273,8 @@ function query(col,ob,lim){function run(){var depth=col.split('/').length+1,docs
 var DB={doc:docRef,collection:function(c){return query(c)},
   _export:function(){var o={};store.forEach(function(v,k){o[k]=v});return o},
   _import:function(o,merge){if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('bad');var n=0;if(!merge)store.clear();for(var k in o)if(/^(members|screens|practice|settings)\/[^\/]+$/.test(k)&&o[k]&&typeof o[k]==='object'){store.set(k,o[k]);n++}if(!persist())throw quota();notify();return n}};
+DB._demo=function(on,data){if(on){if(!demo){realStore=store;demo=true;window.__msDemo=true}store=new Map();for(var k in (data||{}))store.set(k,JSON.parse(JSON.stringify(data[k])))}
+  else if(demo){demo=false;window.__msDemo=false;store=new Map();try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);for(var k2 in o)store.set(k2,o[k2])}}catch(e){if(realStore)store=realStore}realStore=null}notify()};
 window.__msDB=DB;
 var uid='';try{uid=localStorage.getItem('cppMsApp.device')||'';if(!uid){uid='dev-'+Math.random().toString(36).slice(2,10);localStorage.setItem('cppMsApp.device',uid)}}catch(e){uid='dev-'+Math.random().toString(36).slice(2,10)}
 var MIME={html:'text/html',csv:'text/csv',png:'image/png',json:'application/json',txt:'text/plain'};
@@ -1014,7 +1017,7 @@ function screenRecord(){
   return {m,tests};
 }
 async function saveScreen(ev){
-  const auto=ev==='auto';if(!db)return;if($('m-practice')&&$('m-practice').checked)return savePractice(auto);const {m,tests}=screenRecord();
+  const auto=ev==='auto';if(!db)return;if(window.__msDemo){if(!auto)msg('Tour in progress: sample data is not saved.');return}if($('m-practice')&&$('m-practice').checked)return savePractice(auto);const {m,tests}=screenRecord();
   if(auto&&!hasData())return;const need=t=>auto?msg('Not saved yet. '+t):msg(t,true);
   if(!m.name)return need('Add the member’s name in step 0 first.',true);
   if(!m.consent.keep)return need('Tick "OK to keep their results" in step 0 first.',true);
@@ -1266,21 +1269,20 @@ const COACHES=[
  {n:'Luke Jaijairam',kw:/strong|strength|lift|fuerza|fuerte/i,en:'strength training',es:'entrenamiento de fuerza'},
  {n:'Destiny Jones',kw:/sport|athlet|golf|tennis|pickleball|run|deport|correr/i,en:'athletic performance',es:'rendimiento deportivo'},
  {n:'Joneylis Cruz Torres',kw:/begin|new|start|principiante|empezar/i,en:'helping beginners get started',es:'ayudar a principiantes a empezar'},
- {n:'Kalombo',kw:/balance|fall|functional|daily|stairs|50|older|equilibrio|caída|escaleras/i,en:'coaching adults 50+ on balance, strength and everyday movement',es:'entrenar a adultos de 50+ en equilibrio, fuerza y movimiento diario'}
 ];
 function coachMatch(m){
   const pick=$('r-coach')&&$('r-coach').value;if(pick){const c=COACHES.find(x=>x.n===pick);if(c)return c}
   const g=(m.goal||'')+' '+(m.pain||[]).join(' ');
   if((m.pain||[]).some(p=>p!=='falls'))return COACHES[0];
   const hit=COACHES.find(c=>m.goal&&c.kw.test(m.goal));if(hit)return hit;
-  const K=COACHES.find(c=>c.n==='Kalombo');
-  if((m.pain||[]).includes('falls'))return K;
-  return COACHES.find(c=>c.n===m.trainer)||K;
+  const own=COACHES.find(c=>c.n===m.trainer);if(own)return own;
+  if(m.trainer&&m.trainer!=='Other'&&m.trainer!=='Kalombo')return {n:m.trainer,en:'',es:''};
+  return COACHES[0];
 }
 /* words */
 const W={
- en:{you:'Your results',score:'Your movement score',sc:'out of 100',top:'What we found, in plain words',none:'Your movement looked clean on every screen. Great work. The goal now is to keep it that way.',home:'Your home program',homeP:'3 days a week, about 15 minutes. Stretches: hold 30 seconds, twice. Strength moves: 2 sets of 10–12, slow on the way down. Stop if anything hurts.',move:'Move',how:'How',dose:'Dose',st:'Hold 30 sec × 2',ac:'2 × 10–12',ba:'Before and after',then:'Last screen',now:'Today',coach:'Your coach match',coachP:(c)=>`${c.n} specializes in ${c.en}. Book a session and you'll start on the exact fixes above.`,book:'Book with',ref:'Know someone who would benefit? Bring a friend for a free Movement Screen. Call',retest:'Your free retest',det:'Trainer detail'},
- es:{you:'Sus resultados',score:'Su puntaje de movimiento',sc:'de 100',top:'Lo que encontramos, en palabras simples',none:'Su movimiento se vio limpio en todas las pruebas. Excelente. La meta ahora es mantenerlo así.',home:'Su programa en casa',homeP:'3 días por semana, unos 15 minutos. Estiramientos: sostenga 30 segundos, dos veces. Fuerza: 2 series de 10–12, lento al bajar. Pare si algo le duele.',move:'Ejercicio',how:'Cómo',dose:'Cantidad',st:'30 seg × 2',ac:'2 × 10–12',ba:'Antes y después',then:'Última prueba',now:'Hoy',coach:'Su entrenador recomendado',coachP:(c)=>`${c.n} se especializa en ${c.es}. Reserve una sesión y empezará con las correcciones de arriba.`,book:'Reservar con',ref:'¿Conoce a alguien a quien le ayudaría? Traiga a un amigo a un Movement Screen gratis. Llame al',retest:'Su prueba de nuevo, gratis',det:'Detalle para el entrenador'}
+ en:{you:'Your results',score:'Your movement score',sc:'out of 100',top:'What we found, in plain words',none:'Your movement looked clean on every screen. Great work. The goal now is to keep it that way.',home:'Your home program',homeP:'3 days a week, about 15 minutes. Stretches: hold 30 seconds, twice. Strength moves: 2 sets of 10–12, slow on the way down. Stop if anything hurts.',move:'Move',how:'How',dose:'Dose',st:'Hold 30 sec × 2',ac:'2 × 10–12',ba:'Before and after',then:'Last screen',now:'Today',coach:'Your coach match',coachP:(c)=>c.en?`${c.n} specializes in ${c.en}. Book a session and you'll start on the exact fixes above.`:`${c.n} will build your sessions around the exact fixes above. Book a session to get started.`,book:'Book with',ref:'Know someone who would benefit? Bring a friend for a free Movement Screen. Call',retest:'Your free retest',det:'Trainer detail'},
+ es:{you:'Sus resultados',score:'Su puntaje de movimiento',sc:'de 100',top:'Lo que encontramos, en palabras simples',none:'Su movimiento se vio limpio en todas las pruebas. Excelente. La meta ahora es mantenerlo así.',home:'Su programa en casa',homeP:'3 días por semana, unos 15 minutos. Estiramientos: sostenga 30 segundos, dos veces. Fuerza: 2 series de 10–12, lento al bajar. Pare si algo le duele.',move:'Ejercicio',how:'Cómo',dose:'Cantidad',st:'30 seg × 2',ac:'2 × 10–12',ba:'Antes y después',then:'Última prueba',now:'Hoy',coach:'Su entrenador recomendado',coachP:(c)=>c.es?`${c.n} se especializa en ${c.es}. Reserve una sesión y empezará con las correcciones de arriba.`:`${c.n} armará sus sesiones con las correcciones de arriba. Reserve una sesión para empezar.`,book:'Reservar con',ref:'¿Conoce a alguien a quien le ayudaría? Traiga a un amigo a un Movement Screen gratis. Llame al',retest:'Su prueba de nuevo, gratis',det:'Detalle para el entrenador'}
 };
 function prevTestScore(pt){if(!pt)return null;if(pt.score!=null)return pt.score;let pen=0;for(const id in (pt.items||{})){const x=itemState(pt.items[id]);if(x&&(x.ticked||x.rank>0))pen+=x.rank===1?8:15}return Math.max(0,100-pen)}
 function prevOverall(){if(!prev)return null;if(prev.overall!=null)return prev.overall;const v=Object.values(prev.tests||{}).map(prevTestScore).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null}
@@ -1328,8 +1330,8 @@ function renderTalk(){
    say('3. Findings',t1?'"The main thing I saw: '+esc(t1.n.toLowerCase())+'. '+esc(PLAIN[t1.id]?PLAIN[t1.id][0]:'')+(t2?' The second is '+esc(t2.n.toLowerCase())+'.':'')+'" Show the photo with the red lines.':'"Your movement looks clean. The goal is keeping it that way as we get stronger."'),
    (()=>{const ev=fitEval(fitData(),m.age,m.sex),r=ev.filter(x=>x.risk);return ev.length?say('3b. Strength & balance',r.length?'"'+r.length+' of your strength and balance tests flagged a fall risk: '+esc(r.map(x=>x.n.toLowerCase()).join(', '))+'. The good news: this is exactly what training improves."':'"Your strength and balance tests look good. Let’s keep it that way."'):''})(),
    say('4. Connect to the goal','"You told me your goal is '+(m.goal?esc(m.goal):'[their goal]')+'. Fixing this is the shortest path there, and it protects your joints along the way."'),
-   say('5. Home program','"Here are '+homeProgram(sel).length+' moves for home, 15 minutes, 3 days a week. They’re in your report."'),
-   say('6. Offer','"'+esc(c.n.split(' ')[0])+' specializes in '+esc(c.en)+'. I’d like to set you up with a session so you start on these exact fixes. Does '+'[day] at [time] work?"'),
+   (()=>{const hp=homeProgram(sel).length;return say('5. Home program',hp?'"Here '+(hp===1?'is 1 move':'are '+hp+' moves')+' for home, 15 minutes, 3 days a week. They’re in your report."':'"Keep moving the way you do now. Your report has the basics to stay strong between sessions."')})(),
+   say('6. Offer',c.n===m.trainer?'"'+(c.en?'This is exactly what I do: '+esc(c.en)+'. ':'')+'I’d like to coach you through these exact fixes myself. Does [day] at [time] work for your first session?"':'"'+esc(c.n.split(' ')[0])+' on our team '+(c.en?'specializes in '+esc(c.en):'is a great fit for you')+'. I’d like to set you up with a session so you start on these exact fixes. Does [day] at [time] work?"'),
    say('7. If they hesitate','"Totally fair. Do the home program, and I’ll see you for your free retest on '+esc(niceDate(retestDate()))+'. We’ll measure the change together." Book the retest before they leave.'),
    say('8. Close','"Who do you know who’d benefit from this? Bring them for a free screen."')
   ].join('');
@@ -1479,7 +1481,7 @@ async function hsStart(mid){
   <div class="row"><button type="button" class="go" id="hs-go"${m.email?'':' disabled'}>Confirm and send</button><button type="button" id="hs-x">Cancel</button></div><p class="status" id="hs-msg" role="status" aria-live="polite"></p></div>`;
 }
 async function hsSend(){
-  if(!hsPlan)return;const msgE=$('hs-msg'),go=$('hs-go');
+  if(!hsPlan)return;if(window.__msDemo){const mm=$('hs-msg');if(mm)mm.textContent='Tour in progress: sample members are never sent to HubSpot.';return}const msgE=$('hs-msg'),go=$('hs-go');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hsPlan.email)){msgE.textContent='A valid email is needed.';return}
   go.disabled=true;msgE.textContent='Sending…';
   const f=[['firstname',hsPlan.first],['lastname',hsPlan.last],['email',hsPlan.email],['phone',hsPlan.phone],['message',hsPlan.note]].filter(x=>x[1]).map(([name,value])=>({name,value:String(value).slice(0,2000)}));
@@ -1700,7 +1702,7 @@ function hasData(){return TEST_KEYS.some(k=>scoreTest(k)!=null)||!!(typeof fitDa
 function sigNow(){const {m,tests}=screenRecord(),c={...(m.consent||{})};delete c.at;
   const med=TEST_KEYS.map(k=>Object.entries(S[k].media||{}).map(([v,x])=>v+':'+(x&&x.sel||0)+':'+(x&&x.frames?x.frames.length:0)).join(',')).join('|');
   return JSON.stringify([{...m,consent:c},tests,$('notes').value,med,$('m-practice').checked])}
-function autoSoon(){if(!db||collecting)return;clearTimeout(autoT);autoT=setTimeout(async()=>{
+function autoSoon(){if(!db||collecting||window.__msDemo)return;clearTimeout(autoT);autoT=setTimeout(async()=>{
   if(document.querySelector('canvas.adj'))return autoSoon();
   if(saving)return autoSoon();
   if(!hasData())return;const sg=sigNow();if(sg===lastSig)return;lastSig=sg;await saveScreen('auto')},2500)}
@@ -1709,7 +1711,8 @@ function autoSoon(){if(!db||collecting)return;clearTimeout(autoT);autoT=setTimeo
 var SHOTDB=null;
 function shotDB(){return SHOTDB||(SHOTDB=new Promise((res,rej)=>{const r=indexedDB.open('cppMsApp.shots',1);r.onupgradeneeded=()=>r.result.createObjectStore('shots');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
 async function shotTx(mode,fn){const d=await shotDB();return new Promise((res,rej)=>{const t=d.transaction('shots',mode),st=t.objectStore('shots');let out;const rq=fn(st);if(rq)rq.onsuccess=()=>{out=rq.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
-const shotPut=(id,v)=>shotTx('readwrite',st=>st.put(v,id)),shotGet=id=>shotTx('readonly',st=>st.get(id)).catch(()=>null),shotDel=id=>shotTx('readwrite',st=>st.delete(id)),shotKeys=()=>shotTx('readonly',st=>st.getAllKeys()).catch(()=>[]);
+const DS=()=>window.__msDemoShots||{};
+const shotPut=(id,v)=>window.__msDemo?Promise.resolve():shotTx('readwrite',st=>st.put(v,id)),shotGet=id=>window.__msDemo?Promise.resolve(DS()[id]||null):shotTx('readonly',st=>st.get(id)).catch(()=>null),shotDel=id=>window.__msDemo?Promise.resolve():shotTx('readwrite',st=>st.delete(id)),shotKeys=()=>window.__msDemo?Promise.resolve(Object.keys(DS())):shotTx('readonly',st=>st.getAllKeys()).catch(()=>[]);
 function shrink(src,max){return new Promise(r=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,(max||1100)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);try{r(c.toDataURL('image/jpeg',.72))}catch(e){r('')}};im.onerror=()=>r('');im.src=src})}
 async function keepShots(id){
   if(!window.indexedDB)return null;let raw;collecting=true;try{raw=collectShots()}catch(e){raw={}}finally{collecting=false}
@@ -1720,7 +1723,7 @@ async function keepShots(id){
 }
 
 /* practice screens: no member, no consent needed, kept out of member history and sales numbers */
-async function savePractice(auto){
+async function savePractice(auto){if(window.__msDemo)return;
   const {m,tests}=screenRecord();
   if(!Object.keys(tests).length){if(!auto)msg('Measure or tick at least one screen first.',true);return}
   if(saving)return;saving=true;$('savescreen').disabled=true;if(!auto)msg('Saving…');
@@ -1861,7 +1864,7 @@ function sellPrep(s){
 /* ---------- automatic sync to the club's private GitHub repository ---------- */
 var GH_REPO='Kalombo1/movement-screen-data',GH_KEY='cppMsApp.ghToken',GH_SHA='cppMsApp.ghSha',GH_Q='cppMsApp.ghQueue',ghBusy=false,ghT=null,ghLast='';
 function ghTok(){try{return localStorage.getItem(GH_KEY)||''}catch(e){return ''}}
-function ghOn(){return !!ghTok()}
+function ghOn(){return !window.__msDemo&&!!ghTok()}
 function ghShas(){try{return JSON.parse(localStorage.getItem(GH_SHA)||'{}')}catch(e){return {}}}
 function ghSetSha(p,v){const m=ghShas();if(v)m[p]=v;else delete m[p];try{localStorage.setItem(GH_SHA,JSON.stringify(m))}catch(e){}}
 function ghQ(){try{return JSON.parse(localStorage.getItem(GH_Q)||'[]')}catch(e){return []}}
