@@ -191,14 +191,14 @@
     "",
     "pane:tips"
    ]
+  ],
+  "pre": [
+   "startSample"
   ]
  },
  {
   "sec": "screen",
   "sel": "#views",
-  "pre": [
-   "loadSample"
-  ],
   "text": "Here's a sample clip. Watch. The phone finds the joints and draws the red lines, right here on the device. Nothing gets uploaded anywhere. From a video it grabs ten frames, and picks the lowest point of the rep for you. Because of course you were going to pause it at the wrong moment.",
   "beats": [
    [
