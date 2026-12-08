@@ -747,6 +747,7 @@ $('views').addEventListener('click',e=>{
 $('views').addEventListener('change',e=>{const i=e.target.closest('input[type=file]');if(i&&i.files[0])addMedia(i.dataset.v,i.files[0])});
 let drag=null;
 const ptr=(cv,e)=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
+window.__msPts=v=>{const m=media[v];const f=m&&m.frames&&m.frames[m.sel];return f&&f.lm?JSON.parse(JSON.stringify(f.lm)):null};
 $('views').addEventListener('pointerdown',e=>{const cv=e.target.closest('canvas.adj');if(!cv)return;const v=cv.dataset.v,m=media[v],lm=m.frames[m.sel].lm,p=ptr(cv,e);
   let best=-1,bd=1e9;USED.forEach(i=>{if(i>0&&i<11&&i!==7&&i!==8)return;const d=len(sub(lm[i],p));if(d<bd){bd=d;best=i}});
   if(bd<60*Math.max(cv.width,cv.height)/700){drag={cv,v,i:best,x:e.clientX,y:e.clientY,moved:false};cv.setPointerCapture(e.pointerId);e.preventDefault()}

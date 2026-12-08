@@ -202,11 +202,12 @@
   "text": "Here's a sample clip. Watch. The phone finds the joints and draws the red lines, right here on the device. Nothing gets uploaded anywhere. From a video it grabs ten frames, and picks the lowest point of the rep for you. Because of course you were going to pause it at the wrong moment.",
   "beats": [
    [
-    "Watch",
-    "#views .vc"
+    "sample clip",
+    "",
+    "pane:clip"
    ],
    [
-    "red lines",
+    "Nothing gets uploaded",
     "#views canvas"
    ],
    [
@@ -255,12 +256,8 @@
    ],
    [
     "Drag the dot",
-    "#views canvas"
-   ],
-   [
-    "Done adjusting",
-    "#views [data-adj]",
-    "click"
+    "#views canvas",
+    "drag"
    ],
    [
     "Remove",
