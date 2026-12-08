@@ -52,7 +52,7 @@ body{font-family:Jost,Barlow,"Helvetica Neue",Arial,sans-serif}.go,button.go{bac
 .rvsh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rvsh .lang button{min-height:36px}
 .rvkey fieldset{margin:8px 0}.rvkey .chk{display:flex;gap:8px;align-items:center;margin:4px 0}
 #appnav .hasnote{border-color:var(--ok);color:var(--ok)}
-</style></head><body>
+.pill.p-bad{background:#3a0d12;color:#ffb4b4;border:1px solid #f0143a}#savebar{position:sticky;top:0;z-index:40;margin:0 0 12px;padding:10px 14px;border-radius:8px;font-weight:600;line-height:1.35;background:#3a0d12;border:2px solid #f0143a;color:#fff}#savebar.ok{background:#0f2a17;border-color:#22c55e}#savebar.warn{background:#2e2410;border-color:#f59e0b}#savebar small{display:block;font-weight:400;opacity:.9}</style></head><body>
 
 <style>
 .top{background:radial-gradient(120% 140% at 85% 0%,#3a0b08 0%,#0b0b0c 60%);border-bottom:3px solid var(--red)}
@@ -144,6 +144,7 @@ td.acts{white-space:nowrap}td.acts button{min-height:36px;padding:0 10px;font-si
 </style>
 <nav class="wrap appnav" id="appnav" aria-label="Movement Screen sections" hidden><button type="button" data-sec="screen" aria-current="page">Screen</button><button type="button" data-sec="members">Members</button><button type="button" data-sec="due">Follow-ups</button><button type="button" data-sec="dash">Dashboard</button><button type="button" data-sec="calib">Calibration</button><button type="button" data-sec="settings">Settings</button></nav>
 <main class="wrap" id="sec-screen">
+<div id="savebar" role="status" aria-live="polite" hidden></div>
 <section class="step" id="intake"><h2><b>0</b>Member</h2>
 <div class="row"><button type="button" class="go" id="mm-open">Hand to member</button><span class="hint">They fill in their own details, safety check and consent, in English or Spanish.</span><label class="chk"><input type="checkbox" id="quick"> Quick screen (Squat + 50+ tests)</label></div>
 <div class="intake">
@@ -1024,9 +1025,8 @@ function screenRecord(){
 async function saveScreen(ev){
   const auto=ev==='auto';if(!db)return;if(window.__msDemo){if(!auto)msg('Tour in progress: sample data is not saved.');return}if($('m-practice')&&$('m-practice').checked)return savePractice(auto);const {m,tests}=screenRecord();
   if(auto&&!hasData())return;const need=t=>auto?msg('Not saved yet. '+t):msg(t,true);
-  if(!m.name)return need('Add the member’s name in step 0 first.',true);
-  if(!m.consent.keep)return need('Tick "OK to keep their results" in step 0 first.',true);
-  if(!m.consent.sig)return need('Have the member type their name to sign the consent in step 0.',true);
+  const miss=[];if(!m.name)miss.push('the member’s name');if(!m.consent.keep)miss.push('“OK to keep their results”');if(!m.consent.sig)miss.push('their typed signature');
+  if(miss.length)return saveUnfinished(m,miss,auto);
   if(!Object.keys(tests).length&&!fitData())return auto?null:msg('Measure or tick at least one screen first.',true);
   const now=new Date(),date=isoDate(now),overall=overallScore();
   const mid=(curMember&&curMember.id)||('m-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,7));
@@ -1039,7 +1039,7 @@ async function saveScreen(ev){
     const mem={name:m.name,nameLc:m.name.toLowerCase(),phone:m.phone,email:m.email,memberNo:m.no,guest:m.guest,age:m.age,sex:m.sex,goal:m.goal,ref:m.ref,newMember:m.newMember,trainer:m.trainer,consentContact:m.consent.contact,lastScreen:date,lastTs:rec.ts,lastScore:overall,lastScreenId:sid,nextRetest:rec.retest,status:rec.outcome.status};
     const ref=db.doc('members/'+mid),snap=await ref.get();
     if(snap.exists)await ref.update(mem);else await ref.set({...mem,created:now.getTime()});
-    curMember={id:mid,...mem};savedScreenId=sid;
+    curMember={id:mid,...mem};savedScreenId=sid;retireUnfinished();
     if(m.consent.film){const n=await keepShots(sid);if(n!=null&&n!==rec.shots)await db.doc('screens/'+sid).update({shots:n})}
     ghQueue('screens',sid);if(m.consent.contact)hsQueue(sid);msg(`${auto?'Auto-saved':'Saved'} to ${m.name}’s history${overall!=null?' (overall '+overall+'/100)':''}. Retest on ${niceDate(retestDate())}.`);
   }catch(e){msg(e&&e.code==='quota_exceeded'?'The history is full. Ask the page owner to clear old records.':e&&e.code==='invalid_argument'?'You don’t have permission to save here. Ask Kalombo to share the page with you as a Contributor.':'That did not save. Check the connection and try again.',true)}
@@ -1578,7 +1578,7 @@ function renderSettings(){
   <h3 class="sech">Home-move videos</h3><p class="hint">Paste a link (https://…) to a demo video for any move. Members get it as a link in their report.</p>
   <div class="vids">${names.map(n=>`<label>${esc(n)}<input type="url" data-vid="${esc(n)}" value="${esc(VIDEOS[n]||'')}" placeholder="https://"></label>`).join('')}</div>
   <div class="row"><button type="button" class="go" id="vids-save">Save video links</button><span class="status" id="vids-msg" role="status" aria-live="polite"></span></div>
-  <p class="hint" id="appver">App version: Dec 8, 2026 (tour v2.2, review v3). Close and reopen the app to get updates.</p>
+  <p class="hint" id="appver">App version: Dec 8, 2026 (tour v2.2, review v3, saving v4). Close and reopen the app to get updates.</p>
   <h3 class="sech">Back up this device</h3><p class="hint">Member history lives on this phone or tablet. Download a backup every week, and restore it on a new device.</p><div class="row"><button type="button" id="bk-save">Download backup</button><label class="btnlike" for="bk-file">Restore a backup</label><input type="file" id="bk-file" accept=".json,application/json" hidden><span class="status" id="bk-msg" role="status" aria-live="polite"></span></div>
   <h3 class="sech">Data clean-up</h3><p class="hint">Removes guests and prospects who never became PT clients and haven’t been screened in 12 months, with their saved screens. This can’t be undone.</p>
   <div class="row"><button type="button" id="clean" data-n="${stale.length}"${stale.length?'':' disabled'}>${stale.length?`Remove ${stale.length} old guest record${stale.length>1?'s':''}`:'Nothing to remove'}</button><span class="status" id="clean-msg" role="status" aria-live="polite"></span></div>`;
@@ -1697,6 +1697,29 @@ $('sendreport').addEventListener('click',async()=>{
   catch(e){st.textContent='The report could not be saved here.'}
 });
 
+
+/* ---------- never lose a screen: unfinished saves, save banner, default trainer, sync warning ---------- */
+function saveBar(kind,html){const b=$('savebar');if(!b)return;if(kind===undefined){b.hidden=true;b.innerHTML='';return}b.className=kind;b.innerHTML=html;b.hidden=false}
+function syncHint(){return ghTok()?'':'<small>This phone is not sending screens to the club computer yet. Settings → “Sync screens to the club’s private storage” → paste the sync key.</small>'}
+async function saveUnfinished(m,miss,auto){if(window.__msDemo)return;
+  const {tests}=screenRecord();if(!Object.keys(tests).length&&!(typeof fitData==='function'&&fitData()))return auto?null:msg('Measure or tick at least one screen first.',true);
+  if(saving)return;saving=true;
+  const now=new Date();if(!practiceId)practiceId='p-'+now.getTime().toString(36)+'-'+Math.random().toString(36).slice(2,6);
+  const pid=practiceId,old=practiceCache.find(x=>x.id===pid),keepName=!!(m.consent&&m.consent.keep&&m.name);
+  const rec={upd:Date.now(),practice:true,unfinished:true,missing:miss,name:keepName?'Unfinished: '+m.name:'Unfinished member screen',trainer:m.trainer||meT()||'',date:isoDate(now),ts:old?old.ts:now.getTime(),tests,overall:overallScore(),notes:$('notes').value.trim(),by:meId||'',review:(old&&old.review)||null,shots:(old&&old.shots)||0};
+  try{await db.doc('practice/'+pid).set(rec);if(m.consent&&m.consent.film){const n=await keepShots(pid);if(n!=null&&n!==rec.shots)await db.doc('practice/'+pid).update({shots:n})}
+    ghQueue('practice',pid);
+    const t='Saved as UNFINISHED. It is on the Dashboard, but not in member history. To file it under the member, add '+(miss.length>1?miss.slice(0,-1).join(', ')+' and '+miss[miss.length-1]:miss[0])+' in step 0.';
+    msg(t,true);saveBar('',esc(t)+syncHint())}
+  catch(e){msg(e&&e.code==='invalid_argument'?e.message:'The screen did not save.',true);saveBar('','This screen did NOT save. Tap Save report now so it is not lost.')}
+  finally{saving=false}}
+async function retireUnfinished(){const pid=practiceId;const old=pid&&practiceCache.find(x=>x.id===pid);
+  if(old&&old.unfinished){try{await db.doc('practice/'+pid).update({superseded:true,upd:Date.now()});ghQueue('practice',pid)}catch(e){}practiceId=''}
+  saveBar('ok','Saved to member history. It is on the Dashboard.'+syncHint())}
+function defaultTrainer(){const t=$('m-trainer'),me=meT();if(t&&!t.value&&me&&[...t.options].some(o=>o.value===me))t.value=me}
+setTimeout(defaultTrainer,0);$('reset').addEventListener('click',()=>{saveBar();setTimeout(defaultTrainer,0)});
+setTimeout(()=>{if(!ghTok()&&$('savebar').hidden)saveBar('warn','Screens on this phone stay on this phone.'+syncHint())},1500);
+
 switchTest('squat');
 (async()=>{try{if(window.claude&&claude.use){const s=await claude.use('sample');if(s){let ok=true;try{ok=!!(await s.limits()).images}catch(e){}sample=ok?s:null}}}catch(e){}updateGo()})();
 if(document.fonts)document.fonts.ready.then(()=>VIEWS.forEach(v=>draw(v.k)));
@@ -1744,7 +1767,7 @@ async function savePractice(auto){if(window.__msDemo)return;
 
 /* live list of practice screens + autosave listeners */
 (async()=>{for(let i=0;i<120&&!db;i++)await new Promise(r=>setTimeout(r,150));if(!db)return;
-  db.collection('practice').orderBy('ts','desc').limit(500).onSnapshot(snap=>{practiceCache=snap.docs.map(d=>({id:d.id,...d.data()}));if(!$('sec-dash').hidden)renderDash()},()=>{});
+  db.collection('practice').orderBy('ts','desc').limit(500).onSnapshot(snap=>{practiceCache=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.superseded);if(!$('sec-dash').hidden)renderDash()},()=>{});
   document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#intake'))autoSoon()});
   document.addEventListener('input',e=>{if(['notes','who','c-sig'].includes(e.target.id))autoSoon()});
 })();
@@ -1758,10 +1781,10 @@ function reviewHTML(){
   const pr={};for(const s of all)if(s.col==='practice'){const t=s.trainer||'—';pr[t]=(pr[t]||0)+1}
   const opt=(v,l,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
   const nf=s=>Object.values(s.tests||{}).reduce((a,t)=>a+((t.faults||[]).length),0);
-  const card=s=>`<button type="button" class="rvc" data-rv="${esc(s.col)}|${esc(s.id)}"><span class="rvth"><img data-thumb="${esc(s.id)}" alt="" hidden></span><span class="rvtx"><span><b>${esc(s.name||'Practice screen')}</b>${s.col==='practice'?' <span class="pill p-possible">Practice</span>':''}${s.isRetest?' <span class="pill p-nv">Retest</span>':''}${isNewNote(s)?' <span class="pill p-good">New coaching note</span>':''}${accOf(s)!=null?` <span class="pill p-nv">Accuracy ${accOf(s)}%</span>`:''}</span><small>${esc(s.trainer||'—')} · ${esc(s.date||'')} · ${s.overall==null?'—':esc(s.overall)}/100 · ${nf(s)} fault${nf(s)===1?'':'s'}${s.shots?` · ${s.shots} photo${s.shots===1?'':'s'}`:''}</small></span><span class="pill ${isDone(s)?'p-good':'p-yes'}">${isDone(s)?'Reviewed':'Needs review'}</span></button>`;
+  const card=s=>`<button type="button" class="rvc" data-rv="${esc(s.col)}|${esc(s.id)}"><span class="rvth"><img data-thumb="${esc(s.id)}" alt="" hidden></span><span class="rvtx"><span><b>${esc(s.name||'Practice screen')}</b>${s.col==='practice'?(s.unfinished?' <span class="pill p-bad">Unfinished: missing details</span>':' <span class="pill p-possible">Practice</span>'):''}${s.isRetest?' <span class="pill p-nv">Retest</span>':''}${isNewNote(s)?' <span class="pill p-good">New coaching note</span>':''}${accOf(s)!=null?` <span class="pill p-nv">Accuracy ${accOf(s)}%</span>`:''}</span><small>${esc(s.trainer||'—')} · ${esc(s.date||'')} · ${s.overall==null?'—':esc(s.overall)}/100 · ${nf(s)} fault${nf(s)===1?'':'s'}${s.shots?` · ${s.shots} photo${s.shots===1?'':'s'}`:''}</small></span><span class="pill ${isDone(s)?'p-good':'p-yes'}">${isDone(s)?'Reviewed':'Needs review'}</span></button>`;
   setTimeout(fillThumbs,0);setTimeout(storeNote,0);
   return `<h3 class="sech">Review &amp; coaching <small>(${need} need${need===1?'s':''} review)</small></h3>
-  <div class="row rvadd"><button type="button" id="rv-add">Add screens from a phone</button><input type="file" id="rv-file" accept=".json,application/json" multiple hidden><span class="status" id="rv-addmsg" role="status" aria-live="polite"></span></div>
+  <div class="row rvadd"><button type="button" id="rv-add">Add screens from a phone or a report</button><input type="file" id="rv-file" accept=".json,application/json,.html,text/html" multiple hidden><span class="status" id="rv-addmsg" role="status" aria-live="polite"></span></div>
   <p class="hint">Every screen lands here on its own, member screens and practice screens. With the sync key set in Settings, screens done on any club phone show up here on their own. Open a screen to see the photos with the joint dots, the faults and the score, then leave coaching notes for the trainer.</p>
   <div class="row rvf"><label for="rv-st">Show</label><select id="rv-st">${opt('need','Needs review',rvF.st)}${opt('all','All screens',rvF.st)}${opt('done','Reviewed',rvF.st)}</select>
   <label for="rv-ty">Type</label><select id="rv-ty">${opt('all','Members and practice',rvF.ty)}${opt('member','Member screens',rvF.ty)}${opt('practice','Practice screens',rvF.ty)}</select>
@@ -1791,7 +1814,7 @@ async function openReview(col,id,from){
     ${imgs.length?`<div class="rvimgs">${imgs.map(x=>`<figure><img src="${x.src}" alt="${esc((T?T.full:k)+', '+x.n)}"><figcaption>${esc(x.n)}</figcaption></figure>`).join('')}</div>`:''}
     ${t&&(t.faults||[]).length?`<ul class="rvfl">${t.faults.map(f=>{const it=itemById(f.id);return `<li>${esc(it?it.n:f.id)} <span class="pill p-${esc(f.status)}">${esc(f.status==='yes'?'fault':f.status)}</span>${f.side?` <span class="status">${esc(f.side)}</span>`:''}</li>`}).join('')}</ul>`:'<p class="status">No faults ticked.</p>'}</section>`};
   box.innerHTML=`<div class="mmin rvin"><div class="mmtop"><h2 id="rv-h">${esc(s.name||'Practice screen')}</h2><button type="button" data-rvx>Close</button></div>
-  <p class="status">${col==='practice'?'<span class="pill p-possible">Practice</span> ':''}Trainer: <b>${esc(s.trainer||'—')}</b> · ${esc(s.date||'')}${s.isRetest?' · Retest':''} · Overall <b>${s.overall==null?'—':esc(s.overall)}/100</b></p>
+  <p class="status">${col==='practice'?(s.unfinished?'<span class="pill p-bad">Unfinished</span> Missing: '+esc((s.missing||[]).join(', '))+'. ':'<span class="pill p-possible">Practice</span> '):''}Trainer: <b>${esc(s.trainer||'—')}</b> · ${esc(s.date||'')}${s.isRetest?' · Retest':''} · Overall <b>${s.overall==null?'—':esc(s.overall)}/100</b></p>
   ${s.goal?`<p><b>Goal:</b> ${esc(s.goal)}</p>`:''}
   ${await beforeAfter(s,col,shots)}
   ${Object.keys(shots).length?'':'<p class="status">No photos kept for this screen. It was saved before photo-keeping started, without the OK to film, or on another device.</p>'}
@@ -1843,9 +1866,22 @@ $('sendpc').addEventListener('click',async()=>{
 });
 async function importPackages(files){
   let n=0,bad=0;
-  for(const f of files){try{const pk=JSON.parse(await f.text());const r=await importOne(pk,false);if(r==='bad'){bad++;continue}if(r==='ok'){n++;ghQueue(pk.col,pk.id)}}catch(e){bad++}}
+  for(const f of files){try{const tx=await f.text();const pk=tx.indexOf('id="ohsa-data"')>=0?await reportToPkg(tx):JSON.parse(tx);const r=await importOne(pk,false);if(r==='bad'){bad++;continue}if(r==='ok'){n++;ghQueue(pk.col,pk.id)}}catch(e){bad++}}
   return {n,bad};
 }
+/* a saved member report (.html) can be added to the Dashboard as an unfinished screen */
+async function reportToPkg(tx){
+  const doc=new DOMParser().parseFromString(tx,'text/html'),js=doc.getElementById('ohsa-data');if(!js)return null;const d=JSON.parse(js.textContent||'{}');if(!d||d.kind!=='crunch-ohsa'||!d.tests)return null;
+  const tests={};for(const k of Object.keys(d.tests)){if(!TESTS[k])continue;const it=d.tests[k].items||{};const faults=[];let pen=0;
+    for(const id in it){const x=it[id];if(!x||!x.ticked)continue;const st=x.m&&RANK[x.m.status]>0?x.m.status:(x.c&&RANK[x.c.status]>0?x.c.status:'yes');pen+=RANK[st]===1?8:15;faults.push({id,status:st,val:x.m&&isFinite(x.m.val)?+x.m.val:null,side:x.m&&x.m.side&&x.m.side!=='n/a'?x.m.side:''})}
+    tests[k]={score:Math.max(0,100-pen),faults}}
+  const sc=Object.values(tests).map(t=>t.score),overall=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):null;
+  const shots={};for(const sec of doc.querySelectorAll('section')){const h=sec.querySelector('h2');if(!h)continue;const ht=h.textContent.toLowerCase();const k=Object.keys(TESTS).find(t=>ht.indexOf(String(TESTS[t].name).toLowerCase())>=0);if(!k)continue;
+    const a=[];for(const im of sec.querySelectorAll('.imgs img')){const src=im.getAttribute('src')||'';if(!/^data:image\/(jpeg|png);base64,/.test(src))continue;const small=await shrink(src,1100);if(small)a.push({n:im.getAttribute('alt')||'View',src:small})}if(a.length)shots[k]=a}
+  let h=0;const key=(d.date||'')+JSON.stringify(tests);for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
+  const name=d.member?'Unfinished: '+d.member:'Unfinished member screen',ts=new Date((d.date||isoDate(new Date()))+'T12:00:00').getTime();
+  return {type:'cpp-movement-screen',col:'practice',id:'p-rep-'+h.toString(36),rec:{upd:Date.now(),practice:true,unfinished:true,missing:d.member?['“OK to keep their results”','their typed signature']:['the member’s name','“OK to keep their results”','their typed signature'],fromReport:true,name,trainer:'',date:d.date||isoDate(new Date()),ts,tests,overall,notes:(d.notes||'')+(d.notes?' · ':'')+'Added from a saved report. The trainer was not recorded.',by:meId||'',review:null},shots}}
+
 async function importOne(pk,remote){
     if(!pk||pk.type!=='cpp-movement-screen'||!['screens','practice'].includes(pk.col)||!/^[A-Za-z0-9-]+$/.test(String(pk.id))||!pk.rec||typeof pk.rec!=='object')return 'bad';
     const ref=db.doc(pk.col+'/'+pk.id),cur=await ref.get(),old=cur.exists?cur.data():null;
