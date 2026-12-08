@@ -52,7 +52,7 @@ body{font-family:Jost,Barlow,"Helvetica Neue",Arial,sans-serif}.go,button.go{bac
 .rvsh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rvsh .lang button{min-height:36px}
 .rvkey fieldset{margin:8px 0}.rvkey .chk{display:flex;gap:8px;align-items:center;margin:4px 0}
 #appnav .hasnote{border-color:var(--ok);color:var(--ok)}
-.pill.p-bad{background:#3a0d12;color:#ffb4b4;border:1px solid #f0143a}#sec-dash select,#settings select{min-height:44px;font-size:16px;padding:0 10px;border-radius:6px;background:#1d1d21;color:#f1efea;border:1.5px solid #55555b;max-width:100%}#sec-dash select:focus-visible,#settings select:focus-visible,#gh-tok:focus-visible{outline:3px solid #ff6a13;outline-offset:2px}#settings table input{min-height:40px;font-size:16px;box-sizing:border-box}#gh-qrbox .qrwrap{background:#fff;padding:12px;border-radius:10px;width:min(320px,100%);margin:10px 0}#gh-qrbox svg{display:block;width:100%;height:auto}#gh-tok{width:100%;max-width:520px;min-height:44px;box-sizing:border-box}#savebar.warn{position:static}#savebar{position:sticky;top:0;z-index:40;margin:0 0 12px;padding:10px 14px;border-radius:8px;font-weight:600;line-height:1.35;background:#3a0d12;border:2px solid #f0143a;color:#fff}#savebar.ok{background:#0f2a17;border-color:#22c55e}#savebar.warn{background:#2e2410;border-color:#f59e0b}#savebar small{display:block;font-weight:400;opacity:.9;font-size:14px}</style></head><body>
+.pill.p-bad{background:#3a0d12;color:#ffb4b4;border:1px solid #f0143a}#sec-dash select,#settings select{min-height:44px;font-size:16px;padding:0 10px;border-radius:6px;background:#1d1d21;color:#f1efea;border:1.5px solid #55555b;max-width:100%}#sec-dash select:focus-visible,#settings select:focus-visible,#gh-tok:focus-visible{outline:3px solid #ff6a13;outline-offset:2px}#settings table input{min-height:40px;font-size:16px;box-sizing:border-box}#gh-qrbox .qrwrap{background:#fff;padding:12px;border-radius:10px;width:min(320px,100%);margin:10px 0}#gh-qrbox svg{display:block;width:100%;height:auto}#pin-in,#gh-tok{width:100%;max-width:520px;min-height:44px;box-sizing:border-box}#savebar.warn{position:static}#savebar{position:sticky;top:0;z-index:40;margin:0 0 12px;padding:10px 14px;border-radius:8px;font-weight:600;line-height:1.35;background:#3a0d12;border:2px solid #f0143a;color:#fff}#savebar.ok{background:#0f2a17;border-color:#22c55e}#savebar.warn{background:#2e2410;border-color:#f59e0b}#savebar small{display:block;font-weight:400;opacity:.9;font-size:14px}</style></head><body>
 
 <style>
 .top{background:radial-gradient(120% 140% at 85% 0%,#3a0b08 0%,#0b0b0c 60%);border-bottom:3px solid var(--red)}
@@ -1578,7 +1578,7 @@ function renderSettings(){
   <h3 class="sech">Home-move videos</h3><p class="hint">Paste a link (https://…) to a demo video for any move. Members get it as a link in their report.</p>
   <div class="vids">${names.map(n=>`<label>${esc(n)}<input type="url" data-vid="${esc(n)}" value="${esc(VIDEOS[n]||'')}" placeholder="https://"></label>`).join('')}</div>
   <div class="row"><button type="button" class="go" id="vids-save">Save video links</button><span class="status" id="vids-msg" role="status" aria-live="polite"></span></div>
-  <p class="hint" id="appver">App version: Dec 8, 2026 (tour v2.2, review v3, saving v4.2). Close and reopen the app to get updates.</p>
+  <p class="hint" id="appver">App version: Dec 8, 2026 (tour v2.2, review v3, sync v5). Close and reopen the app to get updates.</p>
   <h3 class="sech">Back up this device</h3><p class="hint">Member history lives on this phone or tablet. Download a backup every week, and restore it on a new device.</p><div class="row"><button type="button" id="bk-save">Download backup</button><label class="btnlike" for="bk-file">Restore a backup</label><input type="file" id="bk-file" accept=".json,application/json" hidden><span class="status" id="bk-msg" role="status" aria-live="polite"></span></div>
   <h3 class="sech">Data clean-up</h3><p class="hint">Removes guests and prospects who never became PT clients and haven’t been screened in 12 months, with their saved screens. This can’t be undone.</p>
   <div class="row"><button type="button" id="clean" data-n="${stale.length}"${stale.length?'':' disabled'}>${stale.length?`Remove ${stale.length} old guest record${stale.length>1?'s':''}`:'Nothing to remove'}</button><span class="status" id="clean-msg" role="status" aria-live="polite"></span></div>`;
@@ -1700,7 +1700,7 @@ $('sendreport').addEventListener('click',async()=>{
 
 /* ---------- never lose a screen: unfinished saves, save banner, default trainer, sync warning ---------- */
 function saveBar(kind,html){const b=$('savebar');if(!b)return;if(kind===undefined){b.hidden=true;b.innerHTML='';return}b.className=kind;b.innerHTML=html;b.hidden=false}
-function syncHint(){return ghTok()?'':'<small>This phone is not sending screens to the club computer yet. Settings → “Sync screens to the club’s private storage” → paste the sync key.</small>'}
+function syncHint(){return ghOn()?'':'<small>This phone is not sending screens to the club computer yet. Settings → “Sync screens to the club’s private storage” → paste the sync key.</small>'}
 async function saveUnfinished(m,miss,auto){if(window.__msDemo)return;
   const {tests}=screenRecord();if(!Object.keys(tests).length&&!(typeof fitData==='function'&&fitData()))return auto?null:msg('Measure or tick at least one screen first.',true);
   if(saving)return;saving=true;
@@ -1718,7 +1718,7 @@ async function retireUnfinished(){const pid=practiceId;const old=pid&&practiceCa
   saveBar('ok','Saved to member history. It is on the Dashboard.'+syncHint())}
 function defaultTrainer(){const t=$('m-trainer'),me=meT();if(t&&!t.value&&me&&[...t.options].some(o=>o.value===me))t.value=me}
 setTimeout(defaultTrainer,0);$('reset').addEventListener('click',()=>{saveBar();setTimeout(defaultTrainer,0)});
-setTimeout(()=>{if(!ghTok()&&$('savebar').hidden)saveBar('warn','Screens on this phone stay on this phone.'+syncHint())},1500);
+setTimeout(()=>{if(!ghOn()&&$('savebar').hidden)saveBar('warn','Screens on this phone stay on this phone.'+syncHint())},1500);
 
 switchTest('squat');
 (async()=>{try{if(window.claude&&claude.use){const s=await claude.use('sample');if(s){let ok=true;try{ok=!!(await s.limits()).images}catch(e){}sample=ok?s:null}}}catch(e){}updateGo()})();
@@ -1912,9 +1912,12 @@ function sellPrep(s){
   <p class="status">Tie each fix to their goal, offer the session, and book the retest before they leave.</p></section>`;
 }
 /* ---------- automatic sync to the club's private GitHub repository ---------- */
-var GH_REPO='Kalombo1/movement-screen-data',GH_KEY='cppMsApp.ghToken',GH_SHA='cppMsApp.ghSha',GH_Q='cppMsApp.ghQueue',ghBusy=false,ghT=null,ghLast='';
+var RELAY='__RELAY__',PIN_KEY='cppMsApp.clubPin',GH_REPO='Kalombo1/movement-screen-data',GH_KEY='cppMsApp.ghToken',GH_SHA='cppMsApp.ghSha',GH_Q='cppMsApp.ghQueue',ghBusy=false,ghT=null,ghLast='';
 function ghTok(){try{return localStorage.getItem(GH_KEY)||''}catch(e){return ''}}
-function ghOn(){return !window.__msDemo&&!!ghTok()}
+function relayOn(){return /^https:\/\//.test(RELAY)&&!ghTok()}
+function clubPin(){try{return localStorage.getItem(PIN_KEY)||''}catch(e){return ''}}
+function ghOn(){return !window.__msDemo&&(!!ghTok()||relayOn())}
+async function relay(path,opt){const o=opt||{};const r=await fetch(RELAY+path,{method:o.method||'GET',cache:'no-store',headers:{...(o.pin?{'X-Club-Pin':o.pin}:{}),...(o.body!=null?{'Content-Type':'text/plain'}:{})},body:o.body!=null?o.body:undefined});if(!r.ok){const e=new Error('relay '+r.status);e.status=r.status;throw e}return o.raw?r.text():r.json()}
 function ghShas(){try{return JSON.parse(localStorage.getItem(GH_SHA)||'{}')}catch(e){return {}}}
 function ghSetSha(p,v){const m=ghShas();if(v)m[p]=v;else delete m[p];try{localStorage.setItem(GH_SHA,JSON.stringify(m))}catch(e){}}
 function ghQ(){try{return JSON.parse(localStorage.getItem(GH_Q)||'[]')}catch(e){return []}}
@@ -1926,7 +1929,9 @@ function ghQueue(col,id){if(!ghOn()||!col||!id)return;const q=ghQ().filter(x=>!(
 async function ghPush(){
   if(!ghOn()||ghBusy)return;if(saving||collecting){clearTimeout(ghT);ghT=setTimeout(ghPush,5000);return}ghBusy=true;let fails=0;const done=[];
   try{for(const it of ghQ()){const path=`${it.col}/${it.id}.json`;
-      try{const pk=await screenPackage(it.col,it.id);if(!pk){done.push(it);continue}const content=b64(JSON.stringify(pk));
+      try{const pk=await screenPackage(it.col,it.id);if(!pk){done.push(it);continue}
+        if(relayOn()){const res=await relay('/put',{method:'POST',body:JSON.stringify(pk)});ghSetSha(path,res&&res.sha);done.push(it);ghLast='Synced '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});continue}
+        const content=b64(JSON.stringify(pk));
         const put=sha=>ghApi('/contents/'+path,{method:'PUT',body:{message:`${it.col==='practice'?'Practice':'Screen'} ${it.id}`,content,...(sha?{sha}:{})}});
         let res;try{res=await put(ghShas()[path])}catch(e){if(e.status===409||e.status===422){let sha;try{sha=(await ghApi('/contents/'+path)).sha}catch(x){}res=await put(sha)}else throw e}
         ghSetSha(path,res&&res.content&&res.content.sha);done.push(it);ghLast='Synced '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
@@ -1937,10 +1942,16 @@ async function ghPush(){
 
 async function ghPull(){
   if(!ghOn()||ghBusy||!db)return;ghBusy=true;let added=0;
-  try{const tree=await ghApi('/git/trees/HEAD?recursive=1'),known=ghShas(),pend=new Set(ghQ().map(x=>x.col+'/'+x.id+'.json'));
-    for(const f of (tree.tree||[])){if(f.type!=='blob'||!/^(screens|practice)\/[A-Za-z0-9-]+\.json$/.test(f.path)||known[f.path]===f.sha||pend.has(f.path))continue;
-      try{const pk=JSON.parse(await ghApi('/contents/'+f.path,{raw:true}));const r=await importOne(pk,true);ghSetSha(f.path,f.sha);if(r==='ok')added++}catch(e){}}
-    ghLast='Checked '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+(added?` · ${added} new or updated`:'');
+  try{let files;
+    if(relayOn()){const pin=clubPin();let shas;
+      if(pin){try{shas=(await relay('/all',{pin})).shas}catch(e){if(e.status===401){ghLast='The club PIN was not accepted. Check it in Settings.';shas=null}else throw e}}
+      if(!shas){const paths=[...screensCache.map(x=>'screens/'+x.id+'.json'),...practiceCache.map(x=>'practice/'+x.id+'.json')];shas=paths.length?(await relay('/shas',{method:'POST',body:JSON.stringify({paths})})).shas:{}}
+      files=Object.entries(shas||{}).map(([path,sha])=>({type:'blob',path,sha}))}
+    else files=(await ghApi('/git/trees/HEAD?recursive=1')).tree||[];
+    const known=ghShas(),pend=new Set(ghQ().map(x=>x.col+'/'+x.id+'.json'));
+    for(const f of files){if(f.type!=='blob'||!/^(screens|practice)\/[A-Za-z0-9-]+\.json$/.test(f.path)||known[f.path]===f.sha||pend.has(f.path))continue;
+      try{const txt=relayOn()?await relay('/one?path='+encodeURIComponent(f.path),{raw:true}):await ghApi('/contents/'+f.path,{raw:true});const pk=JSON.parse(txt);const r=await importOne(pk,true);ghSetSha(f.path,f.sha);if(r==='ok')added++}catch(e){}}
+    if(!/PIN was not/.test(ghLast))ghLast='Checked '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+(added?` · ${added} new or updated`:'');
   }catch(e){ghLast=e.status===401||e.status===403||e.status===404?'The sync key was refused. Check it in Settings.':'Can’t reach online storage right now.'}
   finally{ghBusy=false;ghStatus();if(added&&!$('sec-dash').hidden)renderDash()}
 }
@@ -1965,7 +1976,9 @@ setTimeout(async()=>{const h=location.hash||'';const mt=h.match(/[#&]sync=([^&]+
   saveBar('warn','Setting up sync on this phone…');const ok=await ghAdopt(v,t=>{},false);
   saveBar(ok?'ok':'',ok?'This phone is set up. Screens now go to the club computer on their own. Tip: Share → Add to Home Screen to keep the app one tap away.':'The setup link did not work. Ask for a new one.')},300);
 
-function ghSettingsHTML(){return deviceHTML()+`<h3 class="sech">Sync screens to the club’s private storage</h3>
+function ghSettingsHTML(){if(relayOn())return deviceHTML()+`<h3 class="sech">Sync</h3><p class="hint">Sync is automatic on every device. Each screen and its photos go to the club’s private storage on their own. Trainers don’t need to do anything.</p><p class="status" id="gh-status" role="status" aria-live="polite"></p>
+  <h3 class="sech">Review computer: club PIN</h3><p class="hint">Enter the club PIN on the computer you review screens on. That device then shows every trainer’s screens. Phones don’t need it.</p><div class="row"><input type="password" id="pin-in" autocomplete="off" placeholder="${clubPin()?'PIN saved on this device':'Club PIN'}" aria-label="Club PIN"><button type="button" class="go" id="pin-save">Save PIN</button>${clubPin()?'<button type="button" id="gh-now">Sync now</button><button type="button" id="pin-off">Remove PIN from this device</button>':''}</div><p class="status" id="pin-msg" role="status" aria-live="polite"></p>`;
+  return deviceHTML()+`<h3 class="sech">Sync screens to the club’s private storage</h3>
   <p class="hint">With the key on a device, every screen and its photos upload on their own and show up on every other club device that has the key, phones and computers. Only put the key on club devices.</p>
   <div class="row"><input type="password" id="gh-tok" autocomplete="off" placeholder="${ghOn()?'Key saved on this device':'Paste the sync key'}" aria-label="Sync key"><button type="button" class="go" id="gh-save">Save key</button>${ghOn()?'<button type="button" id="gh-now">Sync now</button><button type="button" id="gh-off">Remove key from this device</button>':''}</div>
   <p class="status" id="gh-status" role="status" aria-live="polite"></p>${ghOn()?`<h3 class="sech">Set up club phones in one tap</h3><p class="hint">No typing on the phones. Show the QR code and scan it with each club phone’s camera, or send the setup link by AirDrop or text. Anyone with the link or code can see member screens, so give it only to club phones.</p>
@@ -1975,10 +1988,13 @@ document.addEventListener('click',async e=>{
   if(e.target.id==='gh-qr'){await ghShowQR()}
   if(e.target.id==='gh-share'){const u=ghSetupLink(),m=$('gh-sharemsg');try{if(navigator.share){await navigator.share({title:'Movement Screen app for club phones',text:'Open this on the club phone to install the Movement Screen app with sync turned on:',url:u});m.textContent='Sent.';return}}catch(x){if(x&&x.name==='AbortError')return}
     try{await navigator.clipboard.writeText(u);m.textContent='Setup link copied. Send it only to club phones.'}catch(x){m.textContent='Could not copy. Use the QR code instead.'}}
+  if(e.target.id==='pin-save'){const v=$('pin-in').value.trim(),m=$('pin-msg');if(!v){m.textContent='Type the club PIN first.';return}m.textContent='Checking…';try{const r=await relay('/check',{pin:v});if(!r.pin){m.textContent='That PIN was not accepted.';return}try{localStorage.setItem(PIN_KEY,v)}catch(x){}renderSettings();ghLast='PIN saved. Loading every screen…';ghStatus();await ghPull();const m2=$('pin-msg');if(m2)m2.textContent='PIN saved. This device now shows every trainer’s screens.'}catch(x){m.textContent='Could not reach the club storage. Check the internet connection.'}}
+  if(e.target.id==='pin-off'){try{localStorage.removeItem(PIN_KEY)}catch(x){}renderSettings();ghStatus()}
   if(e.target.id==='gh-now'){ghLast='Syncing…';ghStatus();await ghPull();ghPush()}
   if(e.target.id==='gh-off'){if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='Tap again to remove the key';return}try{localStorage.removeItem(GH_KEY)}catch(x){}renderSettings();ghStatus()}
 });
 (async()=>{for(let i=0;i<120&&!db;i++)await new Promise(r=>setTimeout(r,150));if(!db||!ghOn())return;
+  if(relayOn()&&!lsGet('cppMsApp.relayInit'))setTimeout(()=>{const q=ghQ(),have=new Set(q.map(x=>x.col+'/'+x.id));for(const x of screensCache)if(!have.has('screens/'+x.id))q.push({col:'screens',id:x.id,v:Date.now()});for(const x of practiceCache)if(!have.has('practice/'+x.id))q.push({col:'practice',id:x.id,v:Date.now()});ghSetQ(q);lsSet('cppMsApp.relayInit','1');ghPush()},4000);
   setTimeout(()=>{ghPull().then(()=>{if(ghQ().length)ghPush()})},1500);
   setInterval(()=>{if(document.visibilityState==='visible')ghPull()},120000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ghPull()});
