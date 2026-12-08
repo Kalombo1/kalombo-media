@@ -52,7 +52,7 @@ body{font-family:Jost,Barlow,"Helvetica Neue",Arial,sans-serif}.go,button.go{bac
 .rvsh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rvsh .lang button{min-height:36px}
 .rvkey fieldset{margin:8px 0}.rvkey .chk{display:flex;gap:8px;align-items:center;margin:4px 0}
 #appnav .hasnote{border-color:var(--ok);color:var(--ok)}
-.pill.p-bad{background:#3a0d12;color:#ffb4b4;border:1px solid #f0143a}#sec-dash select,#settings select{min-height:44px;font-size:16px;padding:0 10px;border-radius:6px;background:#1d1d21;color:#f1efea;border:1.5px solid #55555b;max-width:100%}#sec-dash select:focus-visible,#settings select:focus-visible,#gh-tok:focus-visible{outline:3px solid #ff6a13;outline-offset:2px}#settings table input{min-height:40px;font-size:16px;box-sizing:border-box}#gh-tok{width:100%;max-width:520px;min-height:44px;box-sizing:border-box}#savebar.warn{position:static}#savebar{position:sticky;top:0;z-index:40;margin:0 0 12px;padding:10px 14px;border-radius:8px;font-weight:600;line-height:1.35;background:#3a0d12;border:2px solid #f0143a;color:#fff}#savebar.ok{background:#0f2a17;border-color:#22c55e}#savebar.warn{background:#2e2410;border-color:#f59e0b}#savebar small{display:block;font-weight:400;opacity:.9;font-size:14px}</style></head><body>
+.pill.p-bad{background:#3a0d12;color:#ffb4b4;border:1px solid #f0143a}#sec-dash select,#settings select{min-height:44px;font-size:16px;padding:0 10px;border-radius:6px;background:#1d1d21;color:#f1efea;border:1.5px solid #55555b;max-width:100%}#sec-dash select:focus-visible,#settings select:focus-visible,#gh-tok:focus-visible{outline:3px solid #ff6a13;outline-offset:2px}#settings table input{min-height:40px;font-size:16px;box-sizing:border-box}#gh-qrbox .qrwrap{background:#fff;padding:12px;border-radius:10px;width:min(320px,100%);margin:10px 0}#gh-qrbox svg{display:block;width:100%;height:auto}#gh-tok{width:100%;max-width:520px;min-height:44px;box-sizing:border-box}#savebar.warn{position:static}#savebar{position:sticky;top:0;z-index:40;margin:0 0 12px;padding:10px 14px;border-radius:8px;font-weight:600;line-height:1.35;background:#3a0d12;border:2px solid #f0143a;color:#fff}#savebar.ok{background:#0f2a17;border-color:#22c55e}#savebar.warn{background:#2e2410;border-color:#f59e0b}#savebar small{display:block;font-weight:400;opacity:.9;font-size:14px}</style></head><body>
 
 <style>
 .top{background:radial-gradient(120% 140% at 85% 0%,#3a0b08 0%,#0b0b0c 60%);border-bottom:3px solid var(--red)}
@@ -1578,7 +1578,7 @@ function renderSettings(){
   <h3 class="sech">Home-move videos</h3><p class="hint">Paste a link (https://…) to a demo video for any move. Members get it as a link in their report.</p>
   <div class="vids">${names.map(n=>`<label>${esc(n)}<input type="url" data-vid="${esc(n)}" value="${esc(VIDEOS[n]||'')}" placeholder="https://"></label>`).join('')}</div>
   <div class="row"><button type="button" class="go" id="vids-save">Save video links</button><span class="status" id="vids-msg" role="status" aria-live="polite"></span></div>
-  <p class="hint" id="appver">App version: Dec 8, 2026 (tour v2.2, review v3, saving v4.1). Close and reopen the app to get updates.</p>
+  <p class="hint" id="appver">App version: Dec 8, 2026 (tour v2.2, review v3, saving v4.2). Close and reopen the app to get updates.</p>
   <h3 class="sech">Back up this device</h3><p class="hint">Member history lives on this phone or tablet. Download a backup every week, and restore it on a new device.</p><div class="row"><button type="button" id="bk-save">Download backup</button><label class="btnlike" for="bk-file">Restore a backup</label><input type="file" id="bk-file" accept=".json,application/json" hidden><span class="status" id="bk-msg" role="status" aria-live="polite"></span></div>
   <h3 class="sech">Data clean-up</h3><p class="hint">Removes guests and prospects who never became PT clients and haven’t been screened in 12 months, with their saved screens. This can’t be undone.</p>
   <div class="row"><button type="button" id="clean" data-n="${stale.length}"${stale.length?'':' disabled'}>${stale.length?`Remove ${stale.length} old guest record${stale.length>1?'s':''}`:'Nothing to remove'}</button><span class="status" id="clean-msg" role="status" aria-live="polite"></span></div>`;
@@ -1945,19 +1945,36 @@ async function ghPull(){
   finally{ghBusy=false;ghStatus();if(added&&!$('sec-dash').hidden)renderDash()}
 }
 function ghStatus(){const el=$('gh-status');if(el)el.textContent=ghOn()?(ghLast||'Sync is on.')+(ghQ().length?` · ${ghQ().length} waiting to upload`:''):'Sync is off on this device.'}
+
+/* ---------- one-tap phone setup: a link or QR code that carries the sync key ---------- */
+async function ghAdopt(v,say,fromSettings){
+  const prev=ghTok();try{localStorage.setItem(GH_KEY,v)}catch(err){}say('Checking the key…');
+  try{const r=await ghApi('');if(!r.private){say('That storage is not private. Nothing was saved.');throw 0}
+    if(!(r.permissions&&r.permissions.push)){say('That key can read but not save. Make a key with Contents: Read and write.');throw 0}
+    if(fromSettings&&$('gh-tok'))$('gh-tok').value='';ghLast='Key saved. Syncing…';if(!$('sec-settings').hidden)renderSettings();ghStatus();
+    const q=ghQ(),have=new Set(q.map(x=>x.col+'/'+x.id));for(const s of screensCache)if(!have.has('screens/'+s.id))q.push({col:'screens',id:s.id,v:Date.now()});for(const s of practiceCache)if(!have.has('practice/'+s.id))q.push({col:'practice',id:s.id,v:Date.now()});ghSetQ(q);
+    await ghPull();ghPush();return true}
+  catch(err){try{prev?localStorage.setItem(GH_KEY,prev):localStorage.removeItem(GH_KEY)}catch(x){}if(err)say('That key did not work. Check it and try again.');return false}}
+function ghSetupLink(){return 'https://www.crunchpembrokepines.club/salestraining/movement-screen-app#sync='+encodeURIComponent(ghTok())}
+function ghLoadQR(){return window.qrcode?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+async function ghShowQR(){const box=$('gh-qrbox'),m=$('gh-sharemsg');if(!box)return;if(!box.hidden){box.hidden=true;box.innerHTML='';$('gh-qr').textContent='Show setup QR code';return}
+  try{await ghLoadQR();const q=qrcode(0,'M');q.addData(ghSetupLink());q.make();box.innerHTML='<div class="qrwrap">'+q.createSvgTag({cellSize:6,margin:3,scalable:true})+'</div><p class="hint">Point the club phone’s camera at this code and tap the link. Then tap Share → Add to Home Screen (delete any older Movement Screen icon first). Hide the code when you’re done.</p>';box.hidden=false;$('gh-qr').textContent='Hide QR code'}
+  catch(x){m.textContent='The QR code could not load. Use Share setup link instead.'}}
+setTimeout(async()=>{const h=location.hash||'';const mt=h.match(/[#&]sync=([^&]+)/);if(!mt)return;let v='';try{v=decodeURIComponent(mt[1]).trim()}catch(x){}
+  if(!v||window.__msDemo||v===ghTok())return;
+  saveBar('warn','Setting up sync on this phone…');const ok=await ghAdopt(v,t=>{},false);
+  saveBar(ok?'ok':'',ok?'This phone is set up. Screens now go to the club computer on their own. Tip: Share → Add to Home Screen to keep the app one tap away.':'The setup link did not work. Ask for a new one.')},300);
+
 function ghSettingsHTML(){return deviceHTML()+`<h3 class="sech">Sync screens to the club’s private storage</h3>
   <p class="hint">With the key on a device, every screen and its photos upload on their own and show up on every other club device that has the key, phones and computers. Only put the key on club devices.</p>
   <div class="row"><input type="password" id="gh-tok" autocomplete="off" placeholder="${ghOn()?'Key saved on this device':'Paste the sync key'}" aria-label="Sync key"><button type="button" class="go" id="gh-save">Save key</button>${ghOn()?'<button type="button" id="gh-now">Sync now</button><button type="button" id="gh-off">Remove key from this device</button>':''}</div>
-  <p class="status" id="gh-status" role="status" aria-live="polite"></p>`}
+  <p class="status" id="gh-status" role="status" aria-live="polite"></p>${ghOn()?`<h3 class="sech">Set up club phones in one tap</h3><p class="hint">No typing on the phones. Show the QR code and scan it with each club phone’s camera, or send the setup link by AirDrop or text. Anyone with the link or code can see member screens, so give it only to club phones.</p>
+  <div class="row"><button type="button" id="gh-qr">Show setup QR code</button><button type="button" id="gh-share">Share setup link</button></div><div id="gh-qrbox" hidden></div><p class="status" id="gh-sharemsg" role="status" aria-live="polite"></p>`:''}`}
 document.addEventListener('click',async e=>{
-  if(e.target.id==='gh-save'){const v=$('gh-tok').value.trim(),st=$('gh-status');if(!v){st.textContent='Paste the key first.';return}
-    const prev=ghTok();try{localStorage.setItem(GH_KEY,v)}catch(err){}st.textContent='Checking the key…';
-    try{const r=await ghApi('');if(!r.private){st.textContent='That storage is not private. Nothing was saved.';throw 0}
-      if(!(r.permissions&&r.permissions.push)){st.textContent='That key can read but not save. Make a key with Contents: Read and write.';throw 0}
-      $('gh-tok').value='';ghLast='Key saved. Syncing…';renderSettings();ghStatus();
-      const q=ghQ(),have=new Set(q.map(x=>x.col+'/'+x.id));for(const s of screensCache)if(!have.has('screens/'+s.id))q.push({col:'screens',id:s.id,v:Date.now()});for(const s of practiceCache)if(!have.has('practice/'+s.id))q.push({col:'practice',id:s.id,v:Date.now()});ghSetQ(q);
-      await ghPull();ghPush()}
-    catch(err){try{prev?localStorage.setItem(GH_KEY,prev):localStorage.removeItem(GH_KEY)}catch(x){}if(err)st.textContent='That key did not work. Check it and try again.'}}
+  if(e.target.id==='gh-save'){const v=$('gh-tok').value.trim(),st=$('gh-status');if(!v){st.textContent='Paste the key first.';return}await ghAdopt(v,t=>{st.textContent=t},true)}
+  if(e.target.id==='gh-qr'){await ghShowQR()}
+  if(e.target.id==='gh-share'){const u=ghSetupLink(),m=$('gh-sharemsg');try{if(navigator.share){await navigator.share({title:'Movement Screen app for club phones',text:'Open this on the club phone to install the Movement Screen app with sync turned on:',url:u});m.textContent='Sent.';return}}catch(x){if(x&&x.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(u);m.textContent='Setup link copied. Send it only to club phones.'}catch(x){m.textContent='Could not copy. Use the QR code instead.'}}
   if(e.target.id==='gh-now'){ghLast='Syncing…';ghStatus();await ghPull();ghPush()}
   if(e.target.id==='gh-off'){if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='Tap again to remove the key';return}try{localStorage.removeItem(GH_KEY)}catch(x){}renderSettings();ghStatus()}
 });
