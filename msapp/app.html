@@ -291,6 +291,15 @@ window.claude={use:async function(n){return CAP[n]||null}};
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>
+/* if anything fails on a device, say so on screen and still show the capture area */
+(function(){var shown=0;function note(msg,src,line){try{localStorage.setItem('cppMsApp.lastErr',JSON.stringify({t:Date.now(),msg:String(msg).slice(0,300),line:line||0,ua:navigator.userAgent}))}catch(e){}
+  if(shown++)return;setTimeout(function(){try{if(typeof switchTest==='function'&&document.getElementById('views')&&!document.getElementById('views').children.length)switchTest('squat')}catch(e){}
+    var b=document.getElementById('boot-err');if(!b){b=document.createElement('div');b.id='boot-err';b.setAttribute('role','alert');b.style.cssText='margin:10px 0;padding:10px 14px;border:1px solid #ff3b30;border-radius:10px;background:#2a0d0d;color:#fff;font:14px/1.4 Jost,system-ui,sans-serif';var h=document.getElementById('sec-screen')||document.body;h.insertBefore(b,h.firstChild)}
+    b.innerHTML='<b>Part of the app didn\u2019t load on this device.</b> Tap <u style="cursor:pointer" onclick="location.reload()">reload</u>. If it keeps happening, screenshot this for Kalombo: <span style="opacity:.75">'+String(msg).replace(/[<>&]/g,'')+(line?' (line '+line+')':'')+'</span>'},0)}
+  window.addEventListener('error',function(e){if(e&&e.filename&&/mediapipe|kick-app|qrcode/.test(e.filename))return;note(e&&e.message||'error',e&&e.filename,e&&e.lineno)});
+})();
+</script>
+<script>
 {
 const SQ_VIEWS=[{k:'front',n:'Front view',d:'Anterior'},{k:'side',n:'Side view',d:'Lateral'},{k:'back',n:'Back view',d:'Posterior'}];
 const L=s=>s?s.split('|'):[];
@@ -1506,6 +1515,8 @@ $('quick').addEventListener('change',e=>{document.body.classList.toggle('quick',
 /* signature line */
 $('c-sig').addEventListener('input',()=>{$('c-sigd').textContent=$('c-sig').value.trim()?'Signed '+niceDate(new Date()):''});
 /* dictation */
+/* show the screen tabs and photo/video buttons first, so a later problem can't hide them */
+try{switchTest('squat')}catch(e){window.__msBootErr=e}
 (()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;const b=$('mic');b.hidden=false;let rec=null;
   b.addEventListener('click',()=>{if(rec){rec.stop();return}try{rec=new SR();rec.lang=($('r-lang')&&$('r-lang').value==='es')?'es-US':'en-US';rec.interimResults=false;rec.continuous=true;
     rec.onresult=ev=>{let t='';for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)t+=ev.results[i][0].transcript;if(t){const n=$('notes');n.value=(n.value.trim()?n.value.trim()+' ':'')+t.trim()}};
@@ -1578,7 +1589,7 @@ function renderSettings(){
   <h3 class="sech">Home-move videos</h3><p class="hint">Paste a link (https://…) to a demo video for any move. Members get it as a link in their report.</p>
   <div class="vids">${names.map(n=>`<label>${esc(n)}<input type="url" data-vid="${esc(n)}" value="${esc(VIDEOS[n]||'')}" placeholder="https://"></label>`).join('')}</div>
   <div class="row"><button type="button" class="go" id="vids-save">Save video links</button><span class="status" id="vids-msg" role="status" aria-live="polite"></span></div>
-  <p class="hint" id="appver">App version: Dec 8, 2026 (tour v2.2, review v3, sync v5). Close and reopen the app to get updates.</p>
+  <p class="hint" id="appver">App version: Dec 10, 2026 (tour v2.2, review v3, sync v5, safe start). Close and reopen the app to get updates.</p>
   <h3 class="sech">Back up this device</h3><p class="hint">Member history lives on this phone or tablet. Download a backup every week, and restore it on a new device.</p><div class="row"><button type="button" id="bk-save">Download backup</button><label class="btnlike" for="bk-file">Restore a backup</label><input type="file" id="bk-file" accept=".json,application/json" hidden><span class="status" id="bk-msg" role="status" aria-live="polite"></span></div>
   <h3 class="sech">Data clean-up</h3><p class="hint">Removes guests and prospects who never became PT clients and haven’t been screened in 12 months, with their saved screens. This can’t be undone.</p>
   <div class="row"><button type="button" id="clean" data-n="${stale.length}"${stale.length?'':' disabled'}>${stale.length?`Remove ${stale.length} old guest record${stale.length>1?'s':''}`:'Nothing to remove'}</button><span class="status" id="clean-msg" role="status" aria-live="polite"></span></div>`;
@@ -1720,7 +1731,7 @@ function defaultTrainer(){const t=$('m-trainer'),me=meT();if(t&&!t.value&&me&&[.
 setTimeout(defaultTrainer,0);$('reset').addEventListener('click',()=>{saveBar();setTimeout(defaultTrainer,0)});
 setTimeout(()=>{if(!ghOn()&&$('savebar').hidden)saveBar('warn','Screens on this phone stay on this phone.'+syncHint())},1500);
 
-switchTest('squat');
+if(!document.querySelector('#views .view,#views > *')||window.__msBootErr){try{switchTest('squat')}catch(e){}}
 (async()=>{try{if(window.claude&&claude.use){const s=await claude.use('sample');if(s){let ok=true;try{ok=!!(await s.limits()).images}catch(e){}sample=ok?s:null}}}catch(e){}updateGo()})();
 if(document.fonts)document.fonts.ready.then(()=>VIEWS.forEach(v=>draw(v.k)));
 /* ---------- autosave, practice screens, kept photos, review & coaching queue ---------- */
