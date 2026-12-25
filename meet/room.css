@@ -1,0 +1,51 @@
+@font-face{font-family:RoomSerif;src:url(serif.woff2) format("woff2");font-weight:500}
+@font-face{font-family:RoomSerif;src:url(serif-i.woff2) format("woff2");font-weight:500;font-style:italic}
+@font-face{font-family:RoomSans;src:url(sans.woff2) format("woff2");font-weight:200 800}
+:root{color-scheme:light dark;--bg:light-dark(#f4efe6,#111829);--ink:light-dark(#111829,#fff);--dim:light-dark(#4b5565,#c9d3ea);--line:light-dark(#d9cfbd,#2b3a5e);--gold:light-dark(#7a5e26,#d2ae6d);--slot:light-dark(#fff,#161f36);--bar:#c6a15b;--green:#7cc242;--late:light-dark(#a33a00,#ffb27a)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 RoomSans,system-ui,sans-serif}
+#room{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);height:100vh;height:100dvh}
+#stage{position:relative;background:#111829;color:#fff;overflow:hidden}
+#guest{width:100%;height:100%;object-fit:cover;display:block}
+#door{position:absolute;inset:0;display:grid;align-content:center;gap:14px;padding:8%;background:#0b1120 radial-gradient(ellipse at 0 40%,#1b2a55,#0b1120 65%);color:#fff}
+.live #door{display:none}
+h1,h2,.n{font-family:RoomSerif,Georgia,serif;font-weight:500;line-height:1.05;font-variant-numeric:lining-nums;margin:0}
+h1{font-size:clamp(40px,5.4vw,68px)}h1 em{color:#d2ae6d}
+#logo{width:190px;height:auto;margin-bottom:12px}
+#why{color:#c9d3ea;margin:0;max-width:36ch;font-size:18px}
+button{font:600 16px RoomSans,system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:2px;border:1px solid var(--dim);background:none;color:inherit;cursor:pointer}
+.hot{background:var(--green);border-color:var(--green);color:#111829;justify-self:start;font-size:19px;padding:14px 26px}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+#bar{position:absolute;left:0;right:0;bottom:0;display:none;gap:10px;align-items:center;justify-content:center;padding:14px}
+.live #bar{display:flex}
+#bar>*{background:#0b1120e0;border:0;color:#fff;border-radius:2px;padding:9px 16px}
+#bar #end{background:#c23b16}#clock{font-variant-numeric:tabular-nums}#clock.late{background:var(--late);color:#111829}
+#side{display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+#tabs{display:flex;flex-wrap:wrap;gap:4px;padding:12px 20px;border-bottom:1px solid var(--line)}
+.idle #tabs{visibility:hidden}
+#tabs button{border:0;padding:8px 12px;color:var(--dim)}
+#tabs button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -4px var(--green)}
+#view{overflow-y:auto;padding:24px clamp(18px,2.4vw,36px)}
+h2{font-size:clamp(32px,3.2vw,44px);margin-bottom:14px}
+ul{list-style:none;margin:0;padding:0}
+#view *+h2{margin-top:30px}
+li{border-top:1px solid var(--line);padding:14px 0}
+li b{display:block;font-size:19px;line-height:1.3}
+li span,.dim{display:block;color:var(--dim)}
+li .late,.late{color:var(--late);font-weight:600}
+.next{color:var(--ink)!important;margin-top:4px}
+.figs{display:flex;flex-wrap:wrap;gap:8px 40px;margin-bottom:22px}
+.n{display:block;font-size:clamp(52px,6vw,80px)}.n small{font-size:.42em}
+#slots{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-bottom:26px}
+#slots i{border:1px solid var(--line);aspect-ratio:1;border-radius:2px;background:var(--slot)}#slots i.on{background:var(--ink)}#slots i.paid{background:var(--bar);border-color:var(--bar)}
+.st{display:grid;grid-template-columns:160px minmax(0,1fr) 34px;gap:10px;align-items:center;margin:0;padding:5px 0}
+.st meter{width:100%;height:20px;border:0;background:none;appearance:none}
+.st meter::-webkit-meter-bar{background:none;border:0;height:18px}
+.st meter::-webkit-meter-optimum-value{background:var(--bar)}
+.st meter::-moz-meter-bar{background:var(--bar)}
+.st b{text-align:right}
+.say{font-size:21px;line-height:1.5;margin:0 0 14px;max-width:46ch}
+#cap{border-top:1px solid var(--line);padding:14px clamp(18px,2.4vw,36px);max-height:22vh;overflow-y:auto}
+#cap p{margin:0;color:var(--dim)}
+@media(max-width:800px){#room{grid-template-columns:minmax(0,1fr);grid-template-rows:42vh minmax(0,1fr)}#door{padding:20px 24px}h1{font-size:38px}#logo{width:110px;margin:0}#tabs{flex-wrap:nowrap;overflow-x:auto;padding:8px 12px}#tabs button{flex:none}#view{padding:18px}#cap{display:none}}
