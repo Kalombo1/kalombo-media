@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Live room</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src blob: data:; connect-src https://api.anam.ai https://connect.anam.ai wss://connect.anam.ai https://*.anam.ai wss://*.anam.ai; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="room.css">
+</head><body>
+<main id="room" class="idle">
+  <section id="stage" aria-label="Video">
+    <video id="guest" autoplay playsinline></video>
+    <div id="door">
+      <h1 id="hi">Live room</h1>
+      <p id="why">Nobody is here. This room opens from a private link.</p>
+      <button id="go" hidden>Start talking</button>
+    </div>
+    <div id="bar"><span id="clock">0:00</span><button id="mute" aria-pressed="false">Mute me</button><button id="end">End call</button></div>
+  </section>
+  <section id="mind" aria-label="Brain">
+    <div id="view"><canvas id="cv" aria-hidden="true"></canvas><div id="tags"></div></div>
+    <div id="words"><p id="you"></p><p id="now" role="log"></p></div>
+    <form id="ask" hidden><div id="chips"></div><div id="row"><input id="say" type="text" maxlength="300" autocomplete="off"><button id="send">Say it</button></div></form>
+  </section>
+</main>
+<script src="../meet/anam.js"></script>
+<script src="room.js"></script>
+</body></html>
