@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id), room = $("room"), L = window.Listen;
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const OK = /^wss:\/\/([a-z0-9-]+\.)*elevenlabs\.io\//;
-  const FACES = { Eve: "eve.webp", Coach: "coach.webp", Maya: "maya.webp", Ruth: "ruth.webp", Adam: "adam.webp" };
+  const FACES = { Eve: "eve.webp?v=2", Coach: "coach.webp?v=2", Maya: "maya.webp?v=2", Ruth: "ruth.webp?v=2", Adam: "adam.webp?v=2" };
 
   async function unpack(h) {
     const b = Uint8Array.from(atob(h.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -288,13 +288,14 @@
     if (him()) return;
     stage(t.sound || t.mute ? "speak" : "think", t.p); if (FACES[t.p.n] && !$("face").src.endsWith(FACES[t.p.n])) { $("face").src = FACES[t.p.n]; $("face").className = "at-" + t.p.n.toLowerCase(); }
     $("name").textContent = t.p.n; $("role").textContent = t.p.role || ""; $("words").textContent = t.text || "Thinking...";
+    $("words").className = t.text.length > 170 ? "much" : ""; if (!t.sound) $("floor").scrollTop = 0;
     if (t.entry && !t.entry.heard) { t.entry.heard = true; t.shownAt = Date.now(); write(t.entry); } else if (t.entry && t.entry.node) t.entry.node.textContent = t.text;
     if (t.said && !t.shown) { t.shown = true; seats(); }
   }
-  function hearing() { seats(); const s = said(); stage(s.length > 70 ? "open long" : "open"); $("name").textContent = host; $("role").textContent = ""; $("words").textContent = s || "Listening..."; }
+  function hearing() { seats(); const s = said(); stage(s.length > 70 ? "open long" : "open"); $("name").textContent = host; $("role").textContent = ""; $("words").className = ""; $("words").textContent = s || "Listening..."; }
   function quiet(msg) {
     if (him()) return; seats(); const s = msg || (tap ? "The floor is yours. Press Talk." : muted || !micOn ? "The floor is yours." : held.length && !onHold ? "The floor is yours. " + held[0].p.n + " goes on in a moment." : (pack.hints || [])[rounds] ? pack.hints[rounds] : opened ? "The floor is yours. Just talk." : "Just talk. Say \u201clet's hear from everyone\u201d when you're ready.");
-    stage(s.length > 60 ? "open long" : "open"); $("name").textContent = $("role").textContent = ""; $("words").textContent = s;
+    stage(s.length > 60 ? "open long" : "open"); $("name").textContent = $("role").textContent = ""; $("words").className = ""; $("words").textContent = s;
   }
   function state() {
     const s = !micOn ? "Microphone is off" : muted ? "You're muted" : tap ? (tapping ? "Listening" : closing ? "One moment" : "Press Talk to speak") : him() || ear.speech && !sounding() ? "I hear you" : current && current.sound ? "Listening, just cut in" : "Listening";
@@ -304,6 +305,7 @@
   let micMax = 0;
   function glow() {
     if (over) return; requestAnimationFrame(glow); micMax = Math.max(micMax, ear.level);
+    if (current && current.sound && current.text) { const f = $("floor"), over = f.scrollHeight - f.clientHeight; if (over > 4) f.scrollTop = over * Math.max(0, Math.min(1, (ctx.currentTime - current.began) / (current.text.split(" ").length * 0.37) * 1.3 - 0.3)); }   // a long answer moves along with the voice
     const v = Math.min(1, loudness() / 5000) || 0; $("table").style.setProperty("--lv", v.toFixed(2));
     $("mute").style.setProperty("--mic", Math.min(1, Math.sqrt(ear.level / 7000)).toFixed(2));
   }
