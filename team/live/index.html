@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src wss://api.elevenlabs.io wss://*.elevenlabs.io; base-uri 'none'; form-action 'none'">
-<link rel="stylesheet" href="room.css?v=1">
+<link rel="stylesheet" href="room.css?v=3">
 </head><body>
 <main id="room" class="idle">
   <section id="door">
@@ -15,9 +15,9 @@
     <div id="faces" hidden></div>
   </section>
   <section id="table" hidden>
-    <header><img id="mark" src="k.webp" alt=""><h1 id="title"></h1><span id="clock">0:00</span><button id="end">End meeting</button></header>
+    <header><h1 id="title"></h1><span id="clock">0:00</span><button id="said" aria-expanded="false">What was said</button><button id="end">End meeting</button></header>
     <div id="stage" class="open">
-      <figure id="screen"><img id="face" alt=""><img id="sign" src="sign.webp" alt="Kalombo"></figure>
+      <figure id="screen"><img id="face" alt=""></figure>
       <div id="floor" aria-live="polite"><p id="name"></p><p id="role"></p><p id="words"></p></div>
     </div>
     <div id="seats" role="group" aria-label="Your team. Press one to turn to that person"></div>
@@ -31,7 +31,7 @@
     </div>
   </section>
   <aside id="side" aria-label="What was said" hidden>
-    <div id="top"><h2>What was said</h2><button id="copy">Copy</button></div>
+    <div id="top"><h2>What was said</h2><button id="copy">Copy</button><button id="shut">Close</button></div>
     <ol id="log"></ol>
   </aside>
 </main>

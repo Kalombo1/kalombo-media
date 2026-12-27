@@ -2,7 +2,7 @@
 (() => {
   let d; try { d = JSON.parse(atob(location.hash.slice(1))); } catch (e) { return; }
   const $ = i => document.getElementById(i);
-  $("room").className = "live"; $("table").hidden = $("side").hidden = false; $("title").textContent = d.title;
+  $("room").className = "live"; $("table").hidden = false; $("title").textContent = d.title;
   $("name").textContent = d.name; $("role").textContent = d.role; $("words").textContent = d.words;
   if (d.face) { $("face").src = d.face; $("stage").className = "speak"; $("stage").style.setProperty("--c", d.c); }
   $("mute").style.setProperty("--mic", ".35");
