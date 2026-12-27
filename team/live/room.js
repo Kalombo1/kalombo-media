@@ -10,10 +10,20 @@
     const b = Uint8Array.from(atob(h.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
     return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());
   }
+  // The room that is always there: its link carries only the seven lines' numbers, and it stays in the address bar so it can be kept.
+  const SEATS = [["Eve", "Eve, second in command", "Events", "#d2ae6d", "eve eva eave"], ["Coach", "Coach", "Coaching", "#7cc242", "coach"], ["Maya", "Maya, the enrollment advisor", "Enrollment", "#ff9f80", "maya mya maia mia"], ["Ruth", "Ruth, the client success lead", "Client success", "#8fb8ff", "ruth"], ["Adam", "Adam, the content producer", "Content", "#d6a5ff", "adam addam atom"]];
+  function standing(h) {
+    const ids = atob(h.replace(/-/g, "+").replace(/_/g, "/")).split(","); if (ids.length !== 7 || !ids.every(x => /^[a-z0-9]{20,40}$/.test(x))) return null;
+    const url = i => "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_" + ids[i];
+    return { standing: true, host: "Kalombo", title: "Team room", limit: 4 * 3600, mic: url(5), voice: url(6), team: SEATS.map((x, i) => ({ n: x[0], full: x[1], role: x[2], c: x[3], alias: x[4].split(" "), url: url(i), ...(i > 1 ? { blank: true } : {}) })),
+      about: "Today is " + new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) + ". This is an open team meeting with no set agenda: Kalombo decides what to talk about, and makes every final call. Speak to him directly, in two to four short spoken sentences. Nothing starts by itself, and nobody outside this room is contacted.",
+      open: "Welcome Kalombo in one short sentence, and ask what he wants to work on.", hints: ["Just talk. The floor is yours."] };
+  }
   let pack = null;
-  const raw = location.hash.slice(1);
-  if (raw) history.replaceState(null, "", location.pathname);
-  try { if (raw) { pack = await unpack(raw); sessionStorage.setItem("team", JSON.stringify(pack)); } else pack = JSON.parse(sessionStorage.getItem("team")); } catch (e) { pack = null; }
+  const raw = location.hash.slice(1), kept = /^room=/.test(raw);
+  if (kept) try { pack = standing(raw.slice(5)); } catch (e) { pack = null; }
+  if (raw && !kept) history.replaceState(null, "", location.pathname);
+  if (!kept) try { if (raw) { pack = await unpack(raw); sessionStorage.setItem("team", JSON.stringify(pack)); } else pack = JSON.parse(sessionStorage.getItem("team")); } catch (e) { pack = null; }
   if (!pack || !Array.isArray(pack.team) || !pack.team.length || !pack.team.every(p => OK.test(p.url))) return;
 
   const host = pack.host || "You", LIMIT = pack.limit || 2400;
@@ -93,11 +103,12 @@
   // Each person gets everything said since they last spoke, then the floor. The next one starts thinking while
   // the present one is still talking, so there is no wait between them.
   function ask(p, why) {
-    const news = log.slice(p.seen).filter(x => x.who !== p.n || x.cut).map(x => x.who === p.n ? host + " cut in, so of your last answer only this was heard: " + x.text : x.who + ": " + x.text + (x.cut ? " (cut short)" : "")).join("\n");
+    const back = p.fresh; p.fresh = false; if (back) { p.seen = 0; p.met = false; p.unheard = false; }
+    const news = log.slice(p.seen).filter(x => back || x.who !== p.n || x.cut).map(x => back ? x.who + ": " + x.text : x.who === p.n ? host + " cut in, so of your last answer only this was heard: " + x.text : x.who + ": " + x.text + (x.cut ? " (cut short)" : "")).join("\n");
     const first = p.seen === 0 && !p.met; p.met = true; p.seen = log.length;
     const parts = ["Team meeting."];
     if (first) parts.push(host + " is here in person, with " + team.map(x => x.full || x.n).join(", ") + ". You are " + (p.full || p.n) + "." + (pack.about ? " " + pack.about : "") + (pack.notes ? "\nNotes from the last meeting:\n" + pack.notes : ""));
-    if (news) parts.push("Said since you last spoke:\n" + news);
+    if (news) parts.push((back ? "This meeting is already under way. Everything said so far, your own words included:\n" : "Said since you last spoke:\n") + news);
     if (p.unheard) parts.push(host + " spoke up before anyone heard your last answer. Say it again only if it still matters.");
     p.unheard = false;
     parts.push((why ? why + " " : "") + "It's your turn.");
@@ -201,6 +212,7 @@
 
   function frame(a) {      // a tenth of a second from the microphone
     const now = Date.now(), loudNow = sounding(), was = ear.speech, on = ear.push(a, loudNow ? loudness() : 0, now);
+    if (resting || busy) { pre = []; return; }
     if (muted || (tap && !tapping)) { send(ears, { user_audio_chunk: zero }); pre = []; return; }
     if (on && !was) { began = now; if (!him()) { during = loudNow; against = loudNow ? aloudNow() : ""; } }
     if (loudNow && !tap) {
@@ -274,7 +286,7 @@
     $("seats").replaceChildren(...team.map(p => {
       const on = current && current.p === p, b = el("button", null, (on ? "on" : "") + (p.ws ? "" : " gone")), s = el("span", p.n); b.style.setProperty("--c", p.c);
       s.append(el("small", !p.ws ? "Left" : on ? (current.sound || current.mute && current.said ? "Speaking" : "Thinking") : ahead && ahead.p === p || queue[0] && queue[0].p === p && !ahead ? "Up next" : p.note || p.role || "")); b.append(face(p), s); b.disabled = !p.ws;
-      b.onclick = () => { if (him()) return; clearFloor(true); held = held.filter(q => q.p !== p); call([p], host + " turned to you."); }; return b;
+      b.onclick = () => { if (him() || resting) return; clearFloor(true); held = held.filter(q => q.p !== p); call([p], host + " turned to you."); }; return b;
     }));
     if (current && current.shown) stage(current.sound || current.mute ? "speak" : "think");
   }
@@ -298,9 +310,9 @@
     stage(s.length > 60 ? "open long" : "open"); $("name").textContent = $("role").textContent = ""; $("words").className = ""; $("words").textContent = s;
   }
   function state() {
-    const s = !micOn ? "Microphone is off" : muted ? "You're muted" : tap ? (tapping ? "Listening" : closing ? "One moment" : "Press Talk to speak") : him() || ear.speech && !sounding() ? "I hear you" : current && current.sound ? "Listening, just cut in" : "Listening";
+    const s = resting ? "On a break" : !micOn ? "Microphone is off" : muted ? "You're muted" : tap ? (tapping ? "Listening" : closing ? "One moment" : "Press Talk to speak") : him() || ear.speech && !sounding() ? "I hear you" : current && current.sound ? "Listening, just cut in" : "Listening";
     if ($("state").textContent !== s) $("state").textContent = s;
-    const h = !micOn ? "Type instead" : muted ? "Press to unmute" : Date.now() - t0 > 9000 && micMax < 25 ? "I hear no sound at all yet" : "Press to mute"; if ($("hint").textContent !== h) $("hint").textContent = h;
+    const h = resting ? "The microphone is off" : !micOn ? "Type instead" : muted ? "Press to unmute" : Date.now() - t0 > 9000 && micMax < 25 ? "I hear no sound at all yet" : "Press to mute"; if ($("hint").textContent !== h) $("hint").textContent = h;
   }
   let micMax = 0;
   function glow() {
@@ -309,7 +321,28 @@
     const v = Math.min(1, loudness() / 5000) || 0; $("table").style.setProperty("--lv", v.toFixed(2));
     $("mute").style.setProperty("--mic", Math.min(1, Math.sqrt(ear.level / 7000)).toFixed(2));
   }
-  function left(p) { if (over) return; if (p === ears) { micOn = false; if (!him()) quiet(); return; } if (p === voice) { voice.on = false; [current, ahead].forEach(t => { if (t && !t.spoken) t.mute = true; }); voice.busy = null; return; } if (p.turn) { p.turn.failed = true; if (ahead === p.turn) ahead = null; } held = held.filter(q => q.p !== p); seats(); if (!team.some(x => x.ws)) finishAll("Everyone has left. The time may have run out."); }
+  /* ---------- breaks, and lines that run out (only in the room that is always there) ---------- */
+  const how = p => { const o = {}; if (p.blank) o.agent = { first_message: "" }; if (voice.used) o.conversation = { text_only: true }; return { conversation_config_override: o }; };
+  let resting = false, busy = false, born = 0, life = 0;
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  async function again(p) { for (let i = 0; i < 4 && !over && !resting; i++) { try { await (p === ears ? connect(ears, earEvent) : p === voice ? connect(voice, aloud) : connect(p, heardFrom, p.blank || voice.used ? how(p) : null)); if (over || resting) { p.ws.close(1000); return; } if (p === ears) micOn = true; else if (p === voice) voice.on = true; else p.fresh = true; seats(); return; } catch (e) { await nap(1500 + i * 1500); } } }
+  function hangUp() { [...team, ears, voice].forEach(p => { const w = p.ws; p.ws = null; if (w) { w.onclose = null; w.close(1000); } }); voice.busy = null; voice.q = []; }
+  function rest(auto) {
+    if (!pack.standing || resting || busy || over) return; resting = true; got = []; maybe = ""; real = during = tapping = false; closing = 0; clearFloor(true); hangUp();
+    $("pause").textContent = "Come back"; $("talk").setAttribute("aria-pressed", "false"); $("talk").textContent = "Talk"; seats(); stage("open long"); $("name").textContent = $("role").textContent = "";
+    $("words").className = ""; $("words").textContent = (auto ? "It's been quiet, so the team stepped out. " : "The team is on a break. ") + "Nothing is using your credits. Press \u201cCome back\u201d when you're ready."; state();
+  }
+  async function comeBack(quietly) {
+    if (busy || over) return; busy = true; if (!quietly) $("words").textContent = "Bringing everyone back...";
+    if (!resting) hangUp(); resting = false; await nap(700); await again(voice); await Promise.all([...team.map(again), micOn || stream || pack.loop ? again(ears) : null]);
+    busy = false; born = life = idleAt = Date.now(); $("pause").textContent = "Take a break"; seats();
+    if (!team.some(p => p.ws)) { resting = true; $("pause").textContent = "Come back"; $("words").textContent = "Nobody could come back in just now. Wait a minute, then press \u201cCome back\u201d."; return; }
+    if (!quietly) quiet("Everyone's back. The floor is yours.");
+  }
+  function left(p) {
+    if (over || resting || busy) return;
+    if (pack.standing) { if (p === voice) { voice.on = false; const t = voice.busy; voice.busy = null; if (t) t.spoken = true; } else if (p === ears) micOn = false; else if (p.turn && !p.turn.said) p.turn.failed = true; again(p); return; }
+    if (p === ears) { micOn = false; if (!him()) quiet(); return; } if (p === voice) { voice.on = false; [current, ahead].forEach(t => { if (t && !t.spoken) t.mute = true; }); voice.busy = null; return; } if (p.turn) { p.turn.failed = true; if (ahead === p.turn) ahead = null; } held = held.filter(q => q.p !== p); seats(); if (!team.some(x => x.ws)) finishAll("Everyone has left. The time may have run out."); }
   const notes = () => log.filter(x => x.heard).map(x => x.who + ": " + x.text + (x.cut ? " (cut short)" : "")).join("\n\n");
 
   async function start() {
@@ -321,14 +354,16 @@
     $("go").textContent = "Bringing everyone in";
     voice.used = voice.on = false;
     if (OK.test(pack.voice || "")) try { await connect(voice, aloud); voice.used = voice.on = true; } catch (e) { /* everyone then speaks on their own line */ }
-    const how = p => { const o = {}; if (p.blank) o.agent = { first_message: "" }; if (voice.used) o.conversation = { text_only: true }; return { conversation_config_override: o }; };
     const inn = await Promise.allSettled(team.map(p => connect(p, heardFrom, p.blank || voice.used ? how(p) : null)));
-    if (inn.every(r => r.status === "rejected")) { $("why").textContent = "Nobody could join. The link may be older than 15 minutes. Ask for a fresh one."; $("go").textContent = "Try again"; $("go").disabled = false; return; }
+    if (inn.every(r => r.status === "rejected")) { $("why").textContent = pack.standing ? "Nobody could join just now. The room may be open in another tab, or the month's voice credits may be used up. Wait a minute and try again." : "Nobody could join. The link may be older than 15 minutes. Ask for a fresh one."; $("go").textContent = "Try again"; $("go").disabled = false; return; }
     over = false; if (mic) try { await openMic(); } catch (e) { micOn = false; }
     if (!micOn) { $("line").placeholder = "The microphone is off, so type here"; $("mode").hidden = true; }
-    t0 = Date.now(); room.className = "live"; $("table").hidden = false; $("title").textContent = pack.title || "Team meeting";
+    t0 = born = life = Date.now(); $("pause").hidden = !pack.standing; room.className = "live"; $("table").hidden = false; $("title").textContent = pack.title || "Team meeting";
     try { navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
     tick = setInterval(() => {
+      if (current || him() || tapping || closing) life = Date.now();
+      if (pack.standing && !resting && !busy) { if (Date.now() - life > (pack.idle || 240000)) rest(true); else if (Date.now() - born > 34 * 60000 && !current && !him() && !ear.speech && !tapping && !held.length) comeBack(true); }
+      if (resting || busy) { state(); return; }
       if (voice.used) speak(); feed(); settle(); finished(); state(); const now = Date.now(), s = Math.floor((now - t0) / 1000);
       if (ducked && !real && !ear.speech && now - ear.last > 1500) { duck(false); during = false; }
       if (!him() && !current && !onHold && held.length && !ear.speech && !tapping && now - idleAt > (lastTurn && /\?\s*$/.test(lastTurn.text) ? 11000 : 5000)) resume();
@@ -339,12 +374,12 @@
   }
   function finishAll(msg) {
     if (over) return; over = true; clearInterval(tick); hush(); [...team, ears, voice].forEach(p => { if (p.ws) p.ws.close(1000); }); if (stream) stream.getTracks().forEach(t => t.stop());
-    room.className = "over"; $("table").hidden = true; $("side").hidden = false; $("shut").hidden = true; $("faces").hidden = true; $("hi").textContent = "Meeting over"; $("why").textContent = msg + " Copy what was said before you close this tab."; $("go").hidden = true; sessionStorage.removeItem("team");
+    room.className = "over"; $("table").hidden = true; $("side").hidden = false; $("shut").hidden = true; $("faces").hidden = true; $("hi").textContent = "Meeting over"; $("why").textContent = msg + " Copy what was said before you close this tab."; $("go").hidden = !pack.standing; if (pack.standing) { $("go").disabled = false; $("go").textContent = "Open the room again"; $("go").onclick = () => location.reload(); } sessionStorage.removeItem("team");
   }
 
   // Sound check, only with a test link: a recorded voice plays into the listening line while the room can hear itself.
   async function check() {
-    const nap = ms => new Promise(r => setTimeout(r, ms)), till = async (f, ms) => { const e = Date.now() + ms; while (!f() && Date.now() < e && !over) await nap(50); return f(); };
+    const till = async (f, ms) => { const e = Date.now() + ms; while (!f() && Date.now() < e && !over) await nap(50); return f(); };
     await till(() => !current && lastTurn, 60000); const k = team[0].kept || []; if (!k.length) { note("no recording"); return; }
     const rate = voice.used ? voice.rate : team[0].rate, all = new Float32Array(k.reduce((n, c) => n + c.length, 0)); let o = 0; k.forEach(c => { for (const v of c) all[o++] = v / 32768; });
     // Finds the quiet spots between sentences.
@@ -362,12 +397,13 @@
   document.title = pack.title || "Team meeting"; $("hi").textContent = pack.title || "Team meeting";
   $("why").textContent = team.map(p => p.n).join(", ").replace(/, ([^,]*)$/, " and $1") + (team.length > 1 ? " are" : " is") + " AI, and ready for you. Press Start, allow the microphone once, and then just talk. No buttons."; $("go").hidden = false; $("go").onclick = start;
   $("faces").hidden = false; $("faces").append(...team.map(p => { const f = el("figure"), c = el("figcaption", p.n); f.style.setProperty("--c", p.c); c.append(el("small", p.role || "")); f.append(face(p), c); return f; }));
-  $("talk").onclick = talk; $("end").onclick = () => finishAll("Everyone has left.");
+  $("pause").onclick = () => { if (resting) comeBack(); else rest(); };
+  $("talk").onclick = () => { if (!resting) talk(); }; $("end").onclick = () => finishAll("Everyone has left.");
   $("mute").onclick = () => { if (!micOn) return; muted = !muted; if (muted && !tap) { got = []; maybe = ""; real = during = false; duck(false); if (!current) quiet(); } $("mute").setAttribute("aria-pressed", String(muted)); state(); };
   $("mode").onclick = () => { if (tapping) talk(); tap = !tap; $("talk").hidden = !tap; $("mode").textContent = tap ? "Go back to hands-free" : "Use a Talk button instead"; if (!current && !him()) quiet(); state(); };
-  $("round").onclick = () => { got = []; maybe = ""; real = false; clearFloor(false); everyone(); };
+  $("round").onclick = () => { if (resting) return; got = []; maybe = ""; real = false; clearFloor(false); everyone(); };
   $("skip").onclick = () => { if (current) { const t = current, r = t.round; if (t.entry && t.sound) t.entry.cut = true; stopTurn(t, !t.sound && !t.mute); hush(); current = null; next(); if (current && r) current.round = true; } else if (held.length) resume(); };
-  $("form").onsubmit = e => { e.preventDefault(); const v = $("line").value; $("line").value = ""; got = []; maybe = ""; real = false; hostSays(v); };
+  $("form").onsubmit = e => { e.preventDefault(); if (resting) return; const v = $("line").value; $("line").value = ""; got = []; maybe = ""; real = false; hostSays(v); };
   const side = on => { $("side").hidden = !on; $("said").setAttribute("aria-expanded", String(on)); if (on) $("log").scrollTop = 1e9; };
   $("said").onclick = () => side($("side").hidden); $("shut").onclick = () => side(false);
   $("copy").onclick = async () => { try { await navigator.clipboard.writeText(notes()); $("copy").textContent = "Copied"; } catch (e) { const r = document.createRange(); r.selectNodeContents($("log")); getSelection().removeAllRanges(); getSelection().addRange(r); $("copy").textContent = "Selected"; } setTimeout(() => { $("copy").textContent = "Copy"; }, 2000); };
