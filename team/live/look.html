@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Meeting room</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src wss://api.elevenlabs.io wss://*.elevenlabs.io; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="room.css?v=1">
+</head><body>
+<main id="room" class="idle">
+  <section id="door">
+    <div><h1 id="hi">Meeting room</h1>
+    <p id="why">Nobody is here. This room opens from a private link.</p>
+    <button id="go" class="hot" hidden>Start the meeting</button></div>
+    <div id="faces" hidden></div>
+  </section>
+  <section id="table" hidden>
+    <header><img id="mark" src="k.webp" alt=""><h1 id="title"></h1><span id="clock">0:00</span><button id="end">End meeting</button></header>
+    <div id="stage" class="open">
+      <figure id="screen"><img id="face" alt=""><img id="sign" src="sign.webp" alt="Kalombo"></figure>
+      <div id="floor" aria-live="polite"><p id="name"></p><p id="role"></p><p id="words"></p></div>
+    </div>
+    <div id="seats" role="group" aria-label="Your team. Press one to turn to that person"></div>
+    <div id="bar">
+      <button id="mute" aria-pressed="false"><i id="meter"></i><span id="state">Listening</span><small id="hint">Press to mute</small></button>
+      <button id="talk" class="hot" hidden>Talk</button>
+      <button id="round">Hear from everyone</button>
+      <button id="skip">Next</button>
+      <form id="form"><label for="line">Or type</label><input id="line" autocomplete="off" placeholder="Or type to the team"><button>Send</button></form>
+      <button id="mode">Use a Talk button instead</button>
+    </div>
+  </section>
+  <aside id="side" aria-label="What was said" hidden>
+    <div id="top"><h2>What was said</h2><button id="copy">Copy</button></div>
+    <ol id="log"></ol>
+  </aside>
+</main>
+<script src="look.js"></script></body></html>
