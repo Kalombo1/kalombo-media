@@ -129,7 +129,9 @@
   const ears = { url: pack.mic, n: "mic", ws: null };
   let talking = false, closing = false, parts = [], maybe = "", stream = null, node = null, waitDone = 0;
   const b64 = buf => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
+  const seen = {}; // sound check only: which messages came back
   function earEvent(p, m) {
+    if (pack.loop) { const v = m.vad_score_event ? m.vad_score_event.vad_score > .5 ? " speech" : " silence" : ""; seen[m.type + v] = (seen[m.type + v] || 0) + 1; }
     if (!talking && !closing) return;
     if (m.type === "user_transcript") { const s = (m.user_transcription_event.user_transcript || "").trim(); if (s && s !== "...") { parts.push(s); maybe = ""; } }
     else if (m.type === "tentative_user_transcript") maybe = ((m.tentative_user_transcription_event || {}).user_transcript || "").trim();
@@ -165,6 +167,7 @@
     clearTimeout(waitDone); if (!closing) return; closing = false; busy(false);
     $("talk").disabled = false; $("talk").setAttribute("aria-pressed", "false"); $("talk").textContent = "Talk";
     const s = [...parts, maybe].join(" ").trim();
+    if (pack.loop) write({ who: "Sound check", text: Object.entries(seen).map(x => x.join(" ")).join(", ") || "Nothing came back" });
     if (s) hostSays(s); else quiet("I didn't catch that. Tap Talk and try again, or type it.");
   }
   function loop() { // sound check: plays the first speaker's last answer back into the microphone line
