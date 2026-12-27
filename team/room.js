@@ -40,14 +40,15 @@
   }
   const send = (p, o) => { if (p.ws && p.ws.readyState === 1) { p.ws.send(JSON.stringify(o)); return true; } return false; };
 
+  const pcm = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Int16Array(u.buffer, 0, u.length >> 1); };
+
   function heardFrom(p, m) {
     const t = p.turn;
     if (m.type === "interruption") { p.floorId = m.interruption_event.event_id; return; }
     if (!t || t.dead) return;
     if (m.type === "audio") {
       const a = m.audio_event; if (a.event_id < p.floorId || !a.audio_base_64) return;
-      const b = atob(a.audio_base_64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-      t.chunks.push(new Int16Array(u.buffer, 0, u.length >> 1)); t.last = Date.now(); if (t === current) feed();
+      t.chunks.push(pcm(a.audio_base_64)); t.last = Date.now(); if (t === current) feed();
     } else if (m.type === "agent_response") {
       const s = (m.agent_response_event.agent_response || "").replace(/\[[a-z ]+\]/gi, "").replace(/\s+/g, " ").trim(); if (!s) return;
       t.text = t.text && !s.startsWith(t.text) ? t.text + " " + s : s; t.said = t.last = Date.now();
@@ -55,6 +56,36 @@
       if (t === current) show(t);
       next();
     } else if (m.type === "agent_response_complete") { if (t.said) { t.complete = true; settle(); } }
+  }
+
+  /* ---------- one shared voice line ---------- */
+  // With pack.voice the five think in writing and this one line reads each answer aloud in that person's voice.
+  const voice = { url: pack.voice, n: "voice", ws: null, rate: 16000, busy: null, q: [], top: 0, on: false, read: 0, off: [] };
+  const words = s => s.toLowerCase().replace(/<[^>]*>/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+  function aloud(p, m) {
+    const t = voice.busy, now = Date.now();
+    if (m.type === "audio") {
+      const a = m.audio_event, late = !t || t.dead || a.event_id <= t.after; voice.top = Math.max(voice.top, a.event_id);
+      if (late || !a.audio_base_64) return;
+      const c = pcm(a.audio_base_64); t.chunks.push(c); t.secs += c.length / voice.rate; t.last = now; if (t === current) feed();
+    } else if (!t) return;
+    else if (m.type === "agent_response") { t.read = m.agent_response_event.agent_response || ""; t.last = now; }
+    else if (m.type === "agent_response_complete") { t.readDone = true; t.last = now; }
+  }
+  function speak() {
+    const now = Date.now(), t = voice.busy;
+    [current, ahead].forEach(x => { if (x && x.voiced && !x.mute && x.said && !x.sent && (x.complete || now - x.said > 800)) { x.sent = true; voice.q.push(x); } });
+    if (t && !t.dead) {
+      // The whole line must have arrived before the next one goes in, because a new line cuts off the old one.
+      const enough = t.secs > t.text.split(" ").length / 6;
+      if (enough && now - t.last > (t.readDone ? 500 : 4000)) { voice.read++; if (words(t.read || "") !== words(t.text)) voice.off.push(t.p.n + ": " + t.read); t.spoken = true; voice.busy = null; }
+      else if (now - t.last > 12000) { t.mute = true; voice.busy = null; }
+      else return;
+    }
+    voice.q = voice.q.filter(x => !x.dead); const n = voice.q.shift(); if (!n) return;
+    if (!voice.on) { n.mute = true; return; }
+    voice.busy = n; n.after = voice.top; n.secs = 0; n.last = now;
+    send(voice, { type: "user_message", text: "<" + n.p.n + ">" + n.text.replace(/[<>]/g, "") + "</" + n.p.n + ">" });
   }
 
   /* ---------- whose turn it is ---------- */
@@ -69,7 +100,7 @@
     if (p.unheard) parts.push(host + " spoke up before anyone heard your last answer. Say it again only if it still matters.");
     p.unheard = false;
     parts.push((why ? why + " " : "") + "It's your turn.");
-    const t = { p, chunks: [], text: "", at: Date.now(), last: 0 }; p.turn = t;
+    const t = { p, chunks: [], text: "", at: Date.now(), last: 0, voiced: !!voice.used, mute: !!voice.used && !voice.on }; p.turn = t;
     if (!send(p, { type: "user_message", text: parts.join("\n\n") })) t.failed = true;
     return t;
   }
@@ -105,7 +136,7 @@
     const t = current; if (!t || !ctx) return;
     while (t.chunks.length) {
       const c = t.chunks.shift(); if (!c.length) continue;
-      const b = ctx.createBuffer(1, c.length, t.p.rate), d = b.getChannelData(0); for (let i = 0; i < c.length; i++) d[i] = c[i] / 32768;
+      const b = ctx.createBuffer(1, c.length, t.voiced ? voice.rate : t.p.rate), d = b.getChannelData(0); for (let i = 0; i < c.length; i++) d[i] = c[i] / 32768;
       if (pack.loop) (t.p.kept = t.p.kept || []).push(c);
       const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination);
       cursor = Math.max(cursor, ctx.currentTime + 0.06); s.start(cursor); cursor += b.duration; playing.push(s);
@@ -120,7 +151,8 @@
     const now = Date.now(), quietFor = now - (t.last || t.at);
     let done = false;
     if (t.failed || (!t.said && now - t.at > 30000)) { t.p.note = "Didn't answer"; done = true; }
-    else if (t.p.text) done = t.said && now - (t.shownAt || now) > Math.min(9000, 1200 + t.text.length * 28);
+    else if (t.p.text || t.mute) done = t.said && now - (t.shownAt || now) > Math.min(9000, 1200 + t.text.length * 28);
+    else if (t.voiced) done = t.spoken && !t.chunks.length && ctx.currentTime >= cursor + 0.25;
     else if (t.said) done = (!ctx || ctx.currentTime >= cursor + 0.25) && !t.chunks.length && (t.complete ? quietFor > 700 : quietFor > 3000);
     if (done) { t.finished = true; if (t.p.turn === t) t.p.turn = null; current = null; seats(); next(); }
   }
@@ -167,7 +199,8 @@
     clearTimeout(waitDone); if (!closing) return; closing = false; busy(false);
     $("talk").disabled = false; $("talk").setAttribute("aria-pressed", "false"); $("talk").textContent = "Talk";
     const s = [...parts, maybe].join(" ").trim();
-    if (pack.loop) write({ who: "Sound check", text: Object.entries(seen).map(x => x.join(" ")).join(", ") || "Nothing came back" });
+    if (pack.loop) write({ who: "Sound check", text: Object.entries(seen).map(x => x.join(" ")).join(", ") || "Nothing came back" }, true);
+    if (pack.loop && voice.used) write({ who: "Voice check", text: voice.read + " lines read, " + (voice.off.length ? "different: " + voice.off.join(" / ") : "all word for word") }, true);
     if (s) hostSays(s); else quiet("I didn't catch that. Tap Talk and try again, or type it.");
   }
   function loop() { // sound check: plays the first speaker's last answer back into the microphone line
@@ -183,8 +216,8 @@
       b.onclick = () => { if (talking || closing) return; clearFloor(); call([p], host + " turned to you."); }; return b;
     }));
   }
-  function write(x) {
-    if (!log.includes(x)) log.push(x);
+  function write(x, aside) {
+    if (!aside && !log.includes(x)) log.push(x);
     const li = el("li"); li.style.setProperty("--c", x.c || ""); li.append(el("b", x.who), x.node = el("span", x.text)); $("log").append(li); $("log").scrollTop = 1e9;
   }
   function show(t) {
@@ -193,27 +226,29 @@
     if (t.said && !t.shown) { t.shown = true; seats(); }
   }
   function quiet(msg) { seats(); $("name").textContent = ""; $("words").textContent = msg || "The floor is yours."; }
-  function left(p) { if (over || p === ears) return; if (p.turn) { p.turn.failed = true; if (ahead === p.turn) ahead = null; } seats(); if (!team.some(x => x.ws)) finishAll("Everyone has left. The time may have run out."); }
+  function left(p) { if (over || p === ears) return; if (p === voice) { voice.on = false; [current, ahead].forEach(t => { if (t && !t.spoken) t.mute = true; }); voice.busy = null; return; } if (p.turn) { p.turn.failed = true; if (ahead === p.turn) ahead = null; } seats(); if (!team.some(x => x.ws)) finishAll("Everyone has left. The time may have run out."); }
   const notes = () => log.filter(x => x.heard).map(x => x.who + ": " + x.text + (x.cut ? " (cut short)" : "")).join("\n\n");
 
   async function start() {
     $("go").disabled = true; $("go").textContent = "Bringing everyone in"; $("why").textContent = "If your browser asks for the microphone, choose Allow.";
     ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
-    const blank = { conversation_config_override: { agent: { first_message: "" } } };
-    const got = await Promise.allSettled(team.map(p => connect(p, heardFrom, p.blank ? blank : null)));
+    voice.used = voice.on = false;
+    if (OK.test(pack.voice || "")) try { await connect(voice, aloud); voice.used = voice.on = true; } catch (e) { /* everyone then speaks on their own line */ }
+    const how = p => { const o = {}; if (p.blank) o.agent = { first_message: "" }; if (voice.used) o.conversation = { text_only: true }; return { conversation_config_override: o }; };
+    const got = await Promise.allSettled(team.map(p => connect(p, heardFrom, p.blank || voice.used ? how(p) : null)));
     const missing = team.filter((p, i) => got[i].status === "rejected");
     if (missing.length === team.length) { $("why").textContent = "Nobody could join. The link may be older than 15 minutes. Ask for a fresh one."; $("go").textContent = "Try again"; $("go").disabled = false; return; }
     let mic = true; try { await openMic(); } catch (e) { mic = false; }
     $("talk").hidden = !mic; $("line").placeholder = mic ? "Say something to the team" : "The microphone is off, so type here";
     over = false; t0 = Date.now(); room.className = "live"; $("table").hidden = $("side").hidden = false; $("title").textContent = pack.title || "Team meeting";
     tick = setInterval(() => {
-      settle(); const s = Math.floor((Date.now() - t0) / 1000); $("clock").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); $("clock").className = s > LIMIT - 120 ? "late" : "";
+      if (voice.used) speak(); settle(); const s = Math.floor((Date.now() - t0) / 1000); $("clock").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); $("clock").className = s > LIMIT - 120 ? "late" : "";
       if (s >= LIMIT - 5) finishAll("The time ran out.");
     }, 200);
     seats(); call([team[0]], pack.open || "Open the meeting in two short sentences, then give " + host + " the floor.");
   }
   function finishAll(msg) {
-    if (over) return; over = true; clearInterval(tick); clearFloor(); [...team, ears].forEach(p => { if (p.ws) p.ws.close(1000); }); if (stream) stream.getTracks().forEach(t => t.stop());
+    if (over) return; over = true; clearInterval(tick); clearFloor(); [...team, ears, voice].forEach(p => { if (p.ws) p.ws.close(1000); }); if (stream) stream.getTracks().forEach(t => t.stop());
     room.className = "over"; $("table").hidden = true; $("hi").textContent = "Meeting over"; $("why").textContent = msg + " Copy what was said before you close this tab."; $("go").hidden = true; sessionStorage.removeItem("team");
   }
 
@@ -224,5 +259,5 @@
   $("skip").onclick = () => { if (current) { const t = current; if (t.entry) t.entry.cut = true; stopTurn(t, !t.entry); hush(); current = null; next(); } };
   $("form").onsubmit = e => { e.preventDefault(); const v = $("line").value; $("line").value = ""; hostSays(v); };
   $("copy").onclick = async () => { try { await navigator.clipboard.writeText(notes()); $("copy").textContent = "Copied"; } catch (e) { const r = document.createRange(); r.selectNodeContents($("log")); getSelection().removeAllRanges(); getSelection().addRange(r); $("copy").textContent = "Selected"; } setTimeout(() => { $("copy").textContent = "Copy"; }, 2000); };
-  addEventListener("pagehide", () => [...team, ears].forEach(p => { if (p.ws) p.ws.close(1000); }));
+  addEventListener("pagehide", () => [...team, ears, voice].forEach(p => { if (p.ws) p.ws.close(1000); }));
 })();
