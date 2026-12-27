@@ -132,7 +132,8 @@
   }
   const ROUND = () => host + " wants to hear from everyone.";
   function call(people, why) { queue = people.filter(p => p.ws).map(p => ({ p, why })); onHold = false; next(); }
-  function everyone() { opened = true; held = []; call(team, ROUND()); if (current) current.round = true; }
+  let rounds = 0;
+  function everyone() { opened = true; rounds++; held = []; call(team, ROUND()); if (current) current.round = true; }
   function resume() { const h = held; held = []; onHold = false; if (h.length) { queue = h.filter(q => q.p.ws); next(); if (current) current.round = true; } return h.length; }
 
   let lastSaid = null;       // his last words and who they went to, in case he was only pausing
@@ -154,7 +155,7 @@
   function feed() {
     const t = current; if (!t || !ctx) return;
     // He has started talking again before the answer was heard, so it waits for him.
-    if (!t.sound && !tap && !muted && began > t.at && (ear.speech || Date.now() - ear.last < 1100) && Date.now() - began < 5000) return;
+    if (!t.sound && !tap && !muted && began > t.at && (ear.speech || Date.now() - ear.last < 1100) && Date.now() - began < 20000) return;
     while (t.chunks.length) {
       const c = t.chunks.shift(); if (!c.length) continue;
       const b = ctx.createBuffer(1, c.length, t.voiced ? voice.rate : t.p.rate), d = b.getChannelData(0); for (let i = 0; i < c.length; i++) d[i] = c[i] / 32768;
@@ -166,7 +167,14 @@
     }
   }
   function hush() { playing.forEach(s => { try { s.stop(); } catch (e) {} }); playing = []; cursor = 0; duck(false); }
-  function duck(on) { if (!master || !!ducked === on) return; ducked = on ? Date.now() : 0; master.gain.setTargetAtTime(on ? 0.22 : 1, ctx.currentTime, on ? 0.03 : 0.12); }
+  // First a dip, then near silence if he keeps talking. If it was only the room's own echo, that dies away with it.
+  let deep = false;
+  function duck(on) {
+    if (!master) return;
+    if (!on) { if (ducked) { ducked = 0; deep = false; master.gain.setTargetAtTime(1, ctx.currentTime, 0.12); } return; }
+    if (!ducked) { ducked = Date.now(); master.gain.setTargetAtTime(0.22, ctx.currentTime, 0.03); }
+    else if (!deep && Date.now() - ducked > 600) { deep = true; master.gain.setTargetAtTime(0.03, ctx.currentTime, 0.05); }
+  }
   function loudness() { if (!meter) return 0; meter.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; return Math.sqrt(s / buf.length) * 32768; }
   // A turn is over when the words are in, no more sound is coming and the last of it has played.
   function settle() {
@@ -238,7 +246,7 @@
     if (closing) { if ((got.length && !maybe && now - changed > 500) || now - closing > 5000) commit(); return; }
     const need = L.pause(text);
     if (!maybe && !ear.speech && still > need && now - changed > 350) commit();
-    else if (now - changed > (maybe ? 3800 : 3300)) commit();                     // a noisy room, or a last word that never settled
+    else if (now - changed > (ear.speech ? 15000 : maybe ? 3800 : 3300)) commit();                     // a noisy room, or a last word that never settled
   }
   function commit() {
     const s = said(); if (pack.loop) note("answered " + (Date.now() - ear.last) + " ms after the last sound");
@@ -285,11 +293,11 @@
   }
   function hearing() { seats(); const s = said(); stage(s.length > 70 ? "open long" : "open"); $("name").textContent = host; $("role").textContent = ""; $("words").textContent = s || "Listening..."; }
   function quiet(msg) {
-    if (him()) return; seats(); const s = msg || (tap ? "The floor is yours. Press Talk." : muted || !micOn ? "The floor is yours." : held.length && !onHold ? "The floor is yours. " + held[0].p.n + " goes on in a moment." : opened ? "The floor is yours. Just talk." : "Just talk. Say \u201clet's hear from everyone\u201d when you're ready.");
+    if (him()) return; seats(); const s = msg || (tap ? "The floor is yours. Press Talk." : muted || !micOn ? "The floor is yours." : held.length && !onHold ? "The floor is yours. " + held[0].p.n + " goes on in a moment." : (pack.hints || [])[rounds] ? pack.hints[rounds] : opened ? "The floor is yours. Just talk." : "Just talk. Say \u201clet's hear from everyone\u201d when you're ready.");
     stage(s.length > 60 ? "open long" : "open"); $("name").textContent = $("role").textContent = ""; $("words").textContent = s;
   }
   function state() {
-    const s = !micOn ? "Microphone is off" : muted ? "You're muted" : tap ? (tapping ? "Listening" : closing ? "One moment" : "Press Talk to speak") : him() ? "I hear you" : current && current.sound ? "Listening, just cut in" : "Listening";
+    const s = !micOn ? "Microphone is off" : muted ? "You're muted" : tap ? (tapping ? "Listening" : closing ? "One moment" : "Press Talk to speak") : him() || ear.speech && !sounding() ? "I hear you" : current && current.sound ? "Listening, just cut in" : "Listening";
     if ($("state").textContent !== s) $("state").textContent = s;
     const h = !micOn ? "Type instead" : muted ? "Press to unmute" : Date.now() - t0 > 9000 && micMax < 25 ? "I hear no sound at all yet" : "Press to mute"; if ($("hint").textContent !== h) $("hint").textContent = h;
   }
@@ -320,7 +328,7 @@
     try { navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
     tick = setInterval(() => {
       if (voice.used) speak(); feed(); settle(); finished(); state(); const now = Date.now(), s = Math.floor((now - t0) / 1000);
-      if (ducked && !real && !ear.speech && now - ducked > 1600) { duck(false); during = false; }
+      if (ducked && !real && !ear.speech && now - ear.last > 1500) { duck(false); during = false; }
       if (!him() && !current && !onHold && held.length && !ear.speech && !tapping && now - idleAt > (lastTurn && /\?\s*$/.test(lastTurn.text) ? 11000 : 5000)) resume();
       $("clock").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); $("clock").className = s > LIMIT - 120 ? "late" : "";
       if (s >= LIMIT - 5) finishAll("The time ran out.");
@@ -345,7 +353,8 @@
     let mid = Math.floor(cut * (pack.split || 0.5)), low = 1e9; for (let i = mid - rate * 0.5; i < mid + rate * 0.5; i += 160) { let e = 0; for (let j = 0; j < 960; j++) e += Math.abs(all[(i | 0) + j] || 0); if (e < low) { low = e; mid = (i | 0) + 480; } } note("speaking, with a pause in the middle"); await nap(play(0, mid) + 900); await nap(play(mid, cut));
     if (!await till(() => current && current.sound, 25000)) { note("nobody answered"); return; }
     note(current.p.n + " is speaking"); await nap(4500); note("cutting in"); await nap(play(cut, all.length));
-    await till(() => !current && !him(), 30000); await nap(1500); note("checks: " + JSON.stringify(tests) + ", leak " + ear.leak.toFixed(2) + ", floor " + ear.floor.toFixed(0) + ", word for word " + (voice.read - voice.off.length) + " of " + voice.read); await nap(500); finishAll("Sound check done.");
+    if (pack.round) { const w = lastTurn && lastTurn.p; await till(() => current && current.sound && current.p !== w, 60000); note((current ? current.p.n : "nobody") + " carries the round on"); await nap(4000); }
+    else await till(() => !current && !him(), 30000); await nap(1500); note("checks: " + JSON.stringify(tests) + ", leak " + ear.leak.toFixed(2) + ", floor " + ear.floor.toFixed(0) + ", word for word " + (voice.read - voice.off.length) + " of " + voice.read); await nap(500); finishAll("Sound check done.");
   }
 
   document.title = pack.title || "Team meeting"; $("hi").textContent = pack.title || "Team meeting";

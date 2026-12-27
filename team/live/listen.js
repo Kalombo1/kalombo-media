@@ -6,7 +6,7 @@
 
   // Hears whether somebody is talking. `out` is how loud the room itself is playing, so its own voice doesn't count.
   class Ear {
-    constructor() { this.floor = 120; this.run = 0; this.speech = false; this.last = 0; this.leak = 0.18; this.outs = []; this.level = 0; }
+    constructor() { this.floor = 120; this.run = 0; this.speech = false; this.last = 0; this.leak = 0.18; this.outs = []; this.low = []; this.level = 0; }
     push(frame, out, now) {
       let sum = 0; for (let i = 0; i < frame.length; i++) sum += frame[i] * frame[i];
       const rms = Math.sqrt(sum / frame.length); this.level = rms;
@@ -15,7 +15,8 @@
       const need = playing ? Math.max(420, this.floor * 3, loudest * this.leak * 1.7) : Math.max(260, this.floor * 3);
       const hit = rms > need;
       if (loudest > 800 && !this.speech) { const r = Math.min(1, Math.max(0, rms - this.floor * 1.2) / loudest); this.leak += (r > this.leak ? 0.12 : 0.03) * (r - this.leak); this.leak = Math.max(0.03, this.leak); }
-      if (!playing && !hit) this.floor += (rms > this.floor ? 0.03 : 0.25) * (rms - this.floor);
+// The quietest moment of the last few seconds is the room's own noise. Talk has gaps in it; a fan or a TV hum doesn't.
+      if (!playing) { this.low.push(rms); if (this.low.length > 30) this.low.shift(); const q = Math.min(...this.low); if (q < this.floor) this.floor += 0.4 * (q - this.floor); else if (this.low.length === 30) this.floor += 0.15 * (q - this.floor); }
       this.floor = Math.min(1500, Math.max(20, this.floor));
       this.run = hit ? this.run + 1 : Math.max(0, this.run - 1);
       if (hit && this.run >= (playing ? 3 : 2)) { this.speech = true; this.last = now; }
@@ -44,9 +45,9 @@
   // How long a silence means he has finished. An unfinished sentence gets longer.
   function pause(text) {
     const t = (text || "").trim(), w = words(t), end = w[w.length - 1] || "";
-    if (/(,|-|…|\.\.\.)$/.test(t) || /^(and|but|so|or|because|the|a|an|to|of|for|with|if|that|is|are|i|my|we|you|um|uh|like|then|when|about|in|on|at|not|have|want)$/.test(end) && !/\?["”']?$/.test(t)) return 2600;
-    if (w.length > 2 && !/[.?!]["”']?$/.test(t)) return 1900;
-    return /\?$/.test(t) ? 1000 : 1350;
+    if (/(,|-|…|\.\.\.)$/.test(t) || /^(and|but|so|or|because|the|a|an|to|of|for|with|if|that|is|are|i|my|we|you|um|uh|like|then|when|about|in|on|at|not|have|want)$/.test(end) && !/\?["”']?$/.test(t)) return 2200;
+    if (w.length > 2 && !/[.?!]["”']?$/.test(t)) return 1400;
+    return /\?$/.test(t) ? 900 : 1050;
   }
 
   const HOLD = /^(hold on|hold up|wait|stop|pause|one (second|moment|minute|sec)|hang on|give me a (second|minute|moment)|quiet|time out)( (please|everyone|everybody|guys|team|a (second|minute|moment)|eve|coach|maya|ruth|adam|hold on|wait|stop))*$/;
