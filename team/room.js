@@ -50,7 +50,7 @@
       const a = m.audio_event; if (a.event_id < p.floorId || !a.audio_base_64) return;
       t.chunks.push(pcm(a.audio_base_64)); t.last = Date.now(); if (t === current) feed();
     } else if (m.type === "agent_response") {
-      const s = (m.agent_response_event.agent_response || "").replace(/\[[a-z ]+\]/gi, "").replace(/\s+/g, " ").trim(); if (!s) return;
+      const s = (m.agent_response_event.agent_response || "").replace(/\[[a-z ]+\]/gi, "").replace(/^\s*team meeting[.:]\s*/i, "").replace(/\s+/g, " ").trim(); if (!s) return;
       t.text = t.text && !s.startsWith(t.text) ? t.text + " " + s : s; t.said = t.last = Date.now();
       if (!t.entry) { t.entry = { who: p.n, text: t.text, c: p.c, heard: false }; log.push(t.entry); } else t.entry.text = t.text;
       if (t === current) show(t);
@@ -159,13 +159,14 @@
 
   /* ---------- the microphone ---------- */
   const ears = { url: pack.mic, n: "mic", ws: null };
-  let talking = false, closing = false, parts = [], maybe = "", stream = null, node = null, waitDone = 0;
+  let talking = false, closing = false, parts = [], maybe = "", stream = null, node = null, waitDone = 0, hum = 0, loud = 0, caught = 0;
+  const noisy = a => { let m = 0; for (let i = 0; i < a.length; i += 8) m = Math.max(m, Math.abs(a[i])); if (m > 900) loud = Date.now(); };
   const b64 = buf => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
   const seen = {}; // sound check only: which messages came back
   function earEvent(p, m) {
     if (pack.loop) { const v = m.vad_score_event ? m.vad_score_event.vad_score > .5 ? " speech" : " silence" : ""; seen[m.type + v] = (seen[m.type + v] || 0) + 1; }
     if (!talking && !closing) return;
-    if (m.type === "user_transcript") { const s = (m.user_transcription_event.user_transcript || "").trim(); if (s && s !== "...") { parts.push(s); maybe = ""; } }
+    if (m.type === "user_transcript") { const s = (m.user_transcription_event.user_transcript || "").trim(); if (s && s !== "...") { parts.push(s); maybe = ""; caught = Date.now(); } }
     else if (m.type === "tentative_user_transcript") maybe = ((m.tentative_user_transcription_event || {}).user_transcript || "").trim();
     else return;
     $("words").textContent = [...parts, maybe].join(" ");
@@ -174,12 +175,14 @@
   async function openMic() {
     if (!OK.test(pack.mic || "")) throw new Error("no mic line");
     await connect(ears, earEvent);
+    // The line hears silence whenever nobody is talking to it. Left with no sound at all, it stops noticing where a sentence ends.
+    const zero = b64(new Int16Array(1600).buffer); hum = setInterval(() => { if (!talking) send(ears, { user_audio_chunk: zero }); }, 100);
     if (pack.loop) return;
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     await ctx.audioWorklet.addModule("mic.js");
     node = new AudioWorkletNode(ctx, "mic", { numberOfOutputs: 0 });
     ctx.createMediaStreamSource(stream).connect(node);
-    node.port.onmessage = e => { if (talking) send(ears, { user_audio_chunk: b64(e.data) }); };
+    node.port.onmessage = e => { if (talking) { noisy(new Int16Array(e.data)); send(ears, { user_audio_chunk: b64(e.data) }); } };
   }
   const busy = on => { $("round").disabled = $("skip").disabled = $("line").disabled = on; };
   function talk() {
@@ -190,10 +193,8 @@
       return;
     }
     talking = false; closing = true; $("talk").disabled = true; $("talk").textContent = "One moment";
-    // A stretch of silence tells the transcriber that the sentence is over.
-    const zero = b64(new Int16Array(1600).buffer); let n = 0;
-    const iv = setInterval(() => { if (!closing || n++ > 60) { clearInterval(iv); return; } send(ears, { user_audio_chunk: zero }); }, 100);
-    waitDone = setTimeout(finish, 6000);
+    // Everything already written down? Then there is nothing left to wait for.
+    waitDone = setTimeout(finish, parts.length && caught > loud ? 600 : 7000);
   }
   function finish() {
     clearTimeout(waitDone); if (!closing) return; closing = false; busy(false);
@@ -205,7 +206,7 @@
   }
   function loop() { // sound check: plays the first speaker's last answer back into the microphone line
     const k = (team.find(p => p.kept) || {}).kept || []; let i = 0;
-    (function go() { if (!talking) return; if (i >= k.length) { talk(); return; } const c = k[i++]; send(ears, { user_audio_chunk: b64(c.slice().buffer) }); setTimeout(go, c.length / 16); })();
+    (function go() { if (!talking) return; if (i >= k.length) { talk(); return; } const c = k[i++]; noisy(c); send(ears, { user_audio_chunk: b64(c.slice().buffer) }); setTimeout(go, c.length / 16); })();
   }
 
   /* ---------- what is on the screen ---------- */
@@ -248,7 +249,7 @@
     seats(); call([team[0]], pack.open || "Open the meeting in two short sentences, then give " + host + " the floor.");
   }
   function finishAll(msg) {
-    if (over) return; over = true; clearInterval(tick); clearFloor(); [...team, ears, voice].forEach(p => { if (p.ws) p.ws.close(1000); }); if (stream) stream.getTracks().forEach(t => t.stop());
+    if (over) return; over = true; clearInterval(tick); clearInterval(hum); clearFloor(); [...team, ears, voice].forEach(p => { if (p.ws) p.ws.close(1000); }); if (stream) stream.getTracks().forEach(t => t.stop());
     room.className = "over"; $("table").hidden = true; $("hi").textContent = "Meeting over"; $("why").textContent = msg + " Copy what was said before you close this tab."; $("go").hidden = true; sessionStorage.removeItem("team");
   }
 
