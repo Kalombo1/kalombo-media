@@ -236,10 +236,13 @@
     if (at) { $("oshow").src = file(at); $("oshow").alt = VIEWS[at]; } const nx = (at + 1) % VIEWS.length; if (nx) { const p = new Image(); p.src = file(nx); }
   }
   function away(on) {
-    out = on; $("desk").hidden = on; $("onav").hidden = !on; $("oview").textContent = on ? "Back to your office" : "See your team at work";
+    out = on; awake(); $("desk").hidden = on; $("onav").hidden = !on; $("oview").textContent = on ? "Back to your office" : "See your team at work";
     if (!on) { $("outside").hidden = $("oshow").hidden = true; return; }
     if (!$("fview").src) $("fview").src = "floor.webp?v=1"; picture(0); if (calm) outside(1);
   }
+  // After a few still seconds the buttons fade, so the whole picture shows. Any move, tap or key brings them back.
+  let doze = null; const awake = () => { if (doze !== null) clearTimeout(doze); doze = null; $("office").classList.remove("is-idle"); if (out) doze = setTimeout(() => { if (out) $("office").classList.add("is-idle"); }, 4000); };
+  for (const e of ["pointermove", "pointerdown", "keydown", "focusin"]) addEventListener(e, awake, { passive: true });
   $("oprev").onclick = () => picture(at - 1); $("onext").onclick = () => picture(at + 1);
   addEventListener("keydown", e => { if (out && !$("front").open) { if (e.key === "ArrowRight") picture(at + 1); if (e.key === "ArrowLeft") picture(at - 1); } });
   { let x0 = null; $("office").addEventListener("touchstart", e => { x0 = out && e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true }); $("office").addEventListener("touchend", e => { if (x0 === null || !out) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 50) picture(at + (d < 0 ? 1 : -1)); }, { passive: true }); }
