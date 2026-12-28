@@ -27,7 +27,7 @@
 #owords{font:500 clamp(22px,2.15vw,32px)/1.25 RoomSerif,Georgia,serif;text-shadow:0 2px 10px #0c0603,0 0 2px #0c0603;text-wrap:balance}
 #owords.ask{font-size:clamp(26px,2.7vw,40px)}#owords.note{color:#e5d5ba;font-size:clamp(20px,1.9vw,27px)}
 .is-empty #owho{display:none}
-#okept{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}#klast{color:#e5d5ba;text-shadow:0 1px 8px #0c0603}#office #okept .hot{font-size:16px}
+#okept button{pointer-events:auto}#okept{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}#klast{color:#e5d5ba;text-shadow:0 1px 8px #0c0603}#office #okept .hot{font-size:16px}
 #tsay{color:#e5d5ba;margin:0 0 14px;max-width:64ch}#tlist{list-style:none;margin:12px 0 0;padding:0;clear:both}#tlist li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:start;padding:12px 0;border-top:1px solid #4a3620}
 #tlist summary{cursor:pointer;min-height:46px;padding-top:2px}#tlist summary b{font-size:18px;margin-right:12px}#tlist summary span{color:#d9c6a4}#tlist details p{margin:0 0 10px;max-width:70ch}#ftalks textarea,#okept textarea{position:absolute;left:-999px}
 #pick{width:min(1180px,100%)}#pickrow,#fnext{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}

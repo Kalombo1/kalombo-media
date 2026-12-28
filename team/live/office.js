@@ -113,7 +113,7 @@
   /* ---------- what you see ---------- */
   function seat(p) { const g = $("guest"); if (g.dataset.n !== p.n) { g.dataset.n = p.n; $("gpic").src = p.pic; $("gpic").alt = p.n; g.className = "at-" + p.n.toLowerCase(); } }
   function set(s) {
-    if (s === "empty") kept();
+    if (s === "empty") kept(); else $("okept").hidden = true;
     state = s; const o = $("office"); o.className = "is-" + s + (far ? " is-far" : "") + (guest ? " with-" + guest.n.toLowerCase() : ""); if (guest) o.style.setProperty("--c", guest.c);
     $("pick").hidden = s !== "empty"; $("obar").hidden = s === "empty" || s === "coming"; $("obreak").textContent = s === "break" ? "Come back in" : "Take a break"; $("obreak").className = s === "break" ? "hot" : "";
     $("omute").hidden = $("oform").hidden = $("omode").hidden = s === "break"; $("ozoom").textContent = far ? "Come closer" : "See the whole room"; $("otalk").hidden = s === "break" || !tap; clock(); wall();
@@ -192,10 +192,10 @@
   document.querySelectorAll(".tv i").forEach((e, k) => { const b = el("b"); for (let r = 0; r < 2; r++) TICK.forEach((_, j) => { const u = (j * 5 + k * 3) % 7 > 2; b.append(TICK[(j + k * 2) % 9] + " ", el("u", u ? "\u25b2" : "\u25bc", u ? "up" : "down"), "  "); }); b.style.animationDuration = 22 + k * 3 + "s"; e.append(b); });
 
   /* ---------- fire and snow ---------- */
-  const flakes = Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), z: 0.4 + Math.random() * 0.9, w: Math.random() * 6 })), sparks = [], flames = Array.from({ length: 34 }, () => ({ t: Math.random(), x: Math.random(), s: 0.6 + Math.random() }));
+  const flakes = Array.from({ length: 245 }, () => ({ x: Math.random(), y: Math.random(), z: 0.4 + Math.random() * 0.9, w: Math.random() * 6 })), sparks = [], flames = Array.from({ length: 34 }, () => ({ t: Math.random(), x: Math.random(), s: 0.6 + Math.random() }));
   function snow() {
     const c = $("snow"), g = c.getContext("2d"), W = c.width, H = c.height; g.clearRect(0, 0, W, H); g.fillStyle = "#fff";
-    for (const f of flakes) { f.y += 0.0011 * f.z * f.z + 0.0004; f.w += 0.03; f.x += Math.sin(f.w) * 0.0005; if (f.y > 1) { f.y = -0.02; f.x = Math.random(); } const side = f.x < 0.5 ? f.x * 2 * SIDE : 1 - (1 - f.x) * 2 * SIDE; g.globalAlpha = 0.45 + 0.5 * Math.min(1, f.z - 0.4); g.beginPath(); g.arc(side * W, f.y * H, 0.9 * f.z + 0.25, 0, 7); g.fill(); }
+    for (const f of flakes) { f.y += 0.0015 * f.z * f.z + 0.00055; f.w += 0.03; f.x += Math.sin(f.w) * 0.0005; if (f.y > 1) { f.y = -0.02; f.x = Math.random(); } const side = f.x < 0.5 ? f.x * 2 * SIDE : 1 - (1 - f.x) * 2 * SIDE; g.globalAlpha = 0.45 + 0.5 * Math.min(1, f.z - 0.4); g.beginPath(); g.arc(side * W, f.y * H, 0.9 * f.z + 0.25, 0, 7); g.fill(); }
   }
   const SIDE = 0.24; let heat = 1, aim = 1;
   function fire(n) {
