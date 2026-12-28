@@ -229,7 +229,20 @@
   }
   /* ---------- the second view: his team at work outside the open doors ---------- */
   let out = false;
-  function away(on) { out = on; $("outside").hidden = !on; $("desk").hidden = on; $("oview").textContent = on ? "Back to your office" : "See your team at work"; if (on && !$("fview").src) $("fview").src = "floor.webp?v=1"; if (on && calm) outside(1); }
+  const VIEWS = ["Your team at work", "The full staff meeting", "The late-night huddle", "Backstage before your talk", "The first women walk in", "Your view from the stage", "You, speaking"]; let at = 0;
+  const file = i => "view" + i + ".webp?v=1";
+  function picture(i) {
+    at = (i + VIEWS.length) % VIEWS.length; $("outside").hidden = !!at; $("oshow").hidden = !at; $("ocap").textContent = VIEWS[at] + ", " + (at + 1) + " of " + VIEWS.length;
+    if (at) { $("oshow").src = file(at); $("oshow").alt = VIEWS[at]; } const nx = (at + 1) % VIEWS.length; if (nx) { const p = new Image(); p.src = file(nx); }
+  }
+  function away(on) {
+    out = on; $("desk").hidden = on; $("onav").hidden = !on; $("oview").textContent = on ? "Back to your office" : "See your team at work";
+    if (!on) { $("outside").hidden = $("oshow").hidden = true; return; }
+    if (!$("fview").src) $("fview").src = "floor.webp?v=1"; picture(0); if (calm) outside(1);
+  }
+  $("oprev").onclick = () => picture(at - 1); $("onext").onclick = () => picture(at + 1);
+  addEventListener("keydown", e => { if (out && !$("front").open) { if (e.key === "ArrowRight") picture(at + 1); if (e.key === "ArrowLeft") picture(at - 1); } });
+  { let x0 = null; $("office").addEventListener("touchstart", e => { x0 = out && e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true }); $("office").addEventListener("touchend", e => { if (x0 === null || !out) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 50) picture(at + (d < 0 ? 1 : -1)); }, { passive: true }); }
   function outside(k) {
     const c = $("fsnow"), g = c.getContext("2d"), W = c.width, H = c.height; g.clearRect(0, 0, W, H); g.fillStyle = "#fff";
     for (const f of flakes) { f.y += 0.0026 * f.z * f.z + 0.0009; f.w += 0.03; f.x += Math.sin(f.w) * 0.0007; if (f.y > 1) { f.y = -0.02; f.x = Math.random(); } g.globalAlpha = 0.4 + 0.45 * Math.min(1, f.z - 0.4); g.beginPath(); g.arc(f.x * W, f.y * H, 0.85 * f.z + 0.2, 0, 7); g.fill(); }
@@ -238,7 +251,7 @@
   $("oview").onclick = () => away(!out);
   let n = 0, last = 0;
   function draw(now) {
-    requestAnimationFrame(draw); if (document.hidden || $("office").hidden || now - last < 33) return; last = now; n++; if (out) { if (n % 2 === 0) outside(n >> 1); return; }
+    requestAnimationFrame(draw); if (document.hidden || $("office").hidden || now - last < 33) return; last = now; n++; if (out) { if (n % 2 === 0 && !at) outside(n >> 1); return; }
     if (n % 2 === 0) { snow(); fire(n >> 1); } if (n % 3 === 0) { typed++; screens(typed * 2, typed); if ($("front").open && !$("fcode").hidden) paint($("fbig"), typed * 2, LANGS[lang]); }
     if (meter && state === "in") { meter.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; $("office").style.setProperty("--lv", Math.min(1, Math.sqrt(s / buf.length) * 6).toFixed(2)); $("omute").style.setProperty("--mic", Math.min(1, Math.sqrt(level / 7000)).toFixed(2)); }
   }

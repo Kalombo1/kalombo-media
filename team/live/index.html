@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src wss://api.elevenlabs.io wss://*.elevenlabs.io; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="room.css?v=5">
-<link rel="stylesheet" href="office.css?v=11">
+<link rel="stylesheet" href="office.css?v=12">
 </head><body>
 <section id="office" hidden>
   <div id="scene">
@@ -19,6 +19,8 @@
     <div id="guest"><img id="gpic" alt=""></div>
   </div>
   <div id="outside" hidden><img id="fview" alt="Your team at work, seen from your desk: Eve and Maya walking and talking, Ruth handing Adam a page, snow over the city"><canvas id="fsnow" width="540" height="461"></canvas><div id="fglow"></div><canvas id="ffire" width="120" height="112"></canvas></div>
+  <img id="oshow" alt="" hidden>
+  <div id="onav" hidden><button id="oprev" aria-label="Previous picture">‹</button><p id="ocap" aria-live="polite"></p><button id="onext" aria-label="Next picture">›</button></div>
   <button id="oview" hidden>See your team at work</button>
   <button id="ofull" class="full" hidden>Full screen</button>
   <div id="desk">
@@ -85,6 +87,6 @@
 <script src="listen.js?v=2"></script>
 <script src="records.js?v=1"></script>
 <script src="room.js?v=7"></script>
-<script src="office.js?v=14"></script>
+<script src="office.js?v=15"></script>
 <script src="full.js?v=1"></script>
 </body></html>
