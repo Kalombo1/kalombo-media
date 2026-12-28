@@ -13,7 +13,7 @@
   let pace = null, who = null;
 
   function show(near, ...kids) {
-    room.className = near ? "near" : "far"; card.replaceChildren(...kids); card.scrollTop = 0; card.focus({ preventScroll: true });
+    room.className = near ? "near" : "far"; card.replaceChildren(...kids.filter(k => k != null)); card.scrollTop = 0; card.focus({ preventScroll: true });
     if (near) { const f = "at-" + who.n.toLowerCase(); if ($("guest").className !== f) { $("guest").className = f; $("gpic").src = who.n === "Coach" ? "coach.webp?v=1" : "in-" + who.n.toLowerCase() + ".webp?v=1"; } $("gpic").alt = who.n === "Coach" ? "A framed photo of Kalombo on the armchair, standing in for Coach, his AI" : who.n + ", in the armchair across from you"; }
   }
   const person = () => btn("I'd rather talk to a person", human, "link");
@@ -26,7 +26,7 @@
   }
   function choose() {
     const p = W.paces[pace], open = p.open.map(by), rest = W.team.filter(t => !p.open.includes(t.n));
-    const team = el("div", { cls: "team" }, ...open.map(t => el("button", { type: "button", cls: t.n === "Maya" ? "who first" : "who", on: () => { who = t; before(); } }, face(t), el("div", {}, el("b", {}, t.n), el("span", {}, t.does)), t.n === "Maya" ? el("em", {}, "Start here if you're not sure") : null)));
+    const team = el("div", { cls: "team" }, ...open.map(t => el("button", { type: "button", cls: t.n === "Maya" ? "who first" : "who", on: () => { who = t; before(); } }, face(t), el("div", {}, el("b", {}, t.n), el("span", {}, t.does)), t.n === "Maya" ? el("em", {}, "Good place to start") : null)));
     team.style.setProperty("--n", open.length);
     show(false, el("h1", {}, p.title), el("p", { cls: "sub" }, p.line), team,
       p.also ? el("div", { cls: "also" }, ...rest.map(t => el("span", {}, face(t), t.n + ": " + t.does.toLowerCase().replace("kalombo", "Kalombo")))) : null,
