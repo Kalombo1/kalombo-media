@@ -252,7 +252,7 @@
   /* ---------- the talks he has had, kept on the door until he clears them ---------- */
   const time = r => new Date(r.id).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), short = r => r.title.replace("One-on-one with ", "");
   function kept() {
-    const a = Records.all().sort((x, y) => y.id - x.id); $("okept").hidden = !a.length; if (!a.length) return;
+    const a = Records.all().sort((x, y) => y.id - x.id); $("okept").hidden = false; $("kcopy").hidden = $("kall").hidden = !a.length; if (!a.length) { $("klast").textContent = "Your next talk will stay here, with a Copy button."; return; }
     $("klast").textContent = "Last talk: " + short(a[0]) + ", " + time(a[0]); $("kcopy").onclick = () => Records.copy(Records.text(a[0]), $("kcopy")); $("kall").textContent = "Your talks (" + a.length + ")";
   }
   function talks() {
