@@ -113,7 +113,7 @@
   /* ---------- what you see ---------- */
   function seat(p) { const g = $("guest"); if (g.dataset.n !== p.n) { g.dataset.n = p.n; $("gpic").src = p.pic; $("gpic").alt = p.n; g.className = "at-" + p.n.toLowerCase(); } }
   function set(s) {
-    if (s === "empty") kept(); else $("okept").hidden = true;
+    if (s === "empty") kept(); else { $("okept").hidden = true; away(false); } $("oview").hidden = s !== "empty";
     state = s; const o = $("office"); o.className = "is-" + s + (far ? " is-far" : "") + (guest ? " with-" + guest.n.toLowerCase() : ""); if (guest) o.style.setProperty("--c", guest.c);
     $("pick").hidden = s !== "empty"; $("obar").hidden = s === "empty" || s === "coming"; $("obreak").textContent = s === "break" ? "Come back in" : "Take a break"; $("obreak").className = s === "break" ? "hot" : "";
     $("omute").hidden = $("oform").hidden = $("omode").hidden = s === "break"; $("ozoom").textContent = far ? "Come closer" : "See the whole room"; $("otalk").hidden = s === "break" || !tap; clock(); wall();
@@ -210,9 +210,18 @@
     for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.y -= s.v; s.x += (Math.random() - 0.5) * 0.02; if (s.y < 0.05) { sparks.splice(i, 1); continue; } g.fillStyle = "rgba(255,190,90," + (s.y * 1.1).toFixed(2) + ")"; g.fillRect(s.x * W, s.y * H, 1.3, 1.3); }
     g.globalCompositeOperation = "source-over";
   }
+  /* ---------- the second view: his team at work outside the open doors ---------- */
+  let out = false;
+  function away(on) { out = on; $("floor").hidden = !on; $("desk").hidden = on; $("oview").textContent = on ? "Back to your office" : "See your team at work"; if (on && !$("fview").src) $("fview").src = "floor.webp?v=1"; if (on && calm) outside(1); }
+  function outside(k) {
+    const c = $("fsnow"), g = c.getContext("2d"), W = c.width, H = c.height; g.clearRect(0, 0, W, H); g.fillStyle = "#fff";
+    for (const f of flakes) { f.y += 0.0026 * f.z * f.z + 0.0009; f.w += 0.03; f.x += Math.sin(f.w) * 0.0007; if (f.y > 1) { f.y = -0.02; f.x = Math.random(); } g.globalAlpha = 0.4 + 0.45 * Math.min(1, f.z - 0.4); g.beginPath(); g.arc(f.x * W, f.y * H, 0.85 * f.z + 0.2, 0, 7); g.fill(); }
+    fire(k); const q = $("ffire").getContext("2d"); q.clearRect(0, 0, 120, 112); q.drawImage($("fire"), 0, 0, 120, 112);
+  }
+  $("oview").onclick = () => away(!out);
   let n = 0, last = 0;
   function draw(now) {
-    requestAnimationFrame(draw); if (document.hidden || $("office").hidden || now - last < 33) return; last = now; n++;
+    requestAnimationFrame(draw); if (document.hidden || $("office").hidden || now - last < 33) return; last = now; n++; if (out) { if (n % 2 === 0) outside(n >> 1); return; }
     if (n % 2 === 0) { snow(); fire(n >> 1); } if (n % 3 === 0) { typed++; paint($("code1"), typed * 2, LANGS[lang]); term($("code2"), typed); if ($("front").open && !$("fcode").hidden) paint($("fbig"), typed * 2, LANGS[lang]); }
     if (meter && state === "in") { meter.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; $("office").style.setProperty("--lv", Math.min(1, Math.sqrt(s / buf.length) * 6).toFixed(2)); $("omute").style.setProperty("--mic", Math.min(1, Math.sqrt(level / 7000)).toFixed(2)); }
   }

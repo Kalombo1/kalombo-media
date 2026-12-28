@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src wss://api.elevenlabs.io wss://*.elevenlabs.io; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="room.css?v=5">
-<link rel="stylesheet" href="office.css?v=8">
+<link rel="stylesheet" href="office.css?v=9">
 </head><body>
 <section id="office" hidden>
   <div id="scene">
@@ -18,6 +18,8 @@
     <button class="tv" id="tvl" aria-label="Business news, live"><i></i><i></i><i></i></button><button class="tv" id="tvr" aria-label="Business news, live"><i></i><i></i><i></i></button>
     <div id="guest"><img id="gpic" alt=""></div>
   </div>
+  <div id="floor" hidden><img id="fview" alt="Your team at work, seen from your desk: Eve and Maya walking and talking, Ruth handing Adam a page, snow over the city"><canvas id="fsnow" width="540" height="461"></canvas><div id="fglow"></div><canvas id="ffire" width="120" height="112"></canvas></div>
+  <button id="oview" hidden>See your team at work</button>
   <button id="ofull" class="full" hidden>Full screen</button>
   <div id="desk">
     <div id="cap" aria-live="polite"><p id="owho"></p><p id="owords"></p></div>
@@ -81,6 +83,6 @@
 <script src="listen.js?v=2"></script>
 <script src="records.js?v=1"></script>
 <script src="room.js?v=7"></script>
-<script src="office.js?v=11"></script>
+<script src="office.js?v=12"></script>
 <script src="full.js?v=1"></script>
 </body></html>
