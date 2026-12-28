@@ -14,7 +14,7 @@
 
   function show(near, ...kids) {
     room.className = near ? "near" : "far"; card.replaceChildren(...kids.filter(k => k != null)); card.scrollTop = 0; card.focus({ preventScroll: true });
-    if (near) { const f = "at-" + who.n.toLowerCase(); if ($("guest").className !== f) { $("guest").className = f; $("gpic").src = who.n === "Coach" ? "coach.webp?v=1" : "in-" + who.n.toLowerCase() + ".webp?v=1"; } $("gpic").alt = who.n === "Coach" ? "A framed photo of Kalombo on the armchair, standing in for Coach, his AI" : who.n + ", in the armchair across from you"; }
+    if (near) { const f = "at-" + who.n.toLowerCase(); if ($("guest").className !== f) { $("guest").className = f; $("gpic").src = who.n === "Coach" ? "coach.webp?v=1" : "in-" + who.n.toLowerCase() + ".webp?v=1"; } $("gpic").alt = who.n === "Coach" ? "A framed picture of Kalombo on the armchair, standing in for Coach, his AI" : who.n + ", in the armchair across from you"; }
   }
   const person = () => btn("I'd rather talk to a person", human, "link");
 

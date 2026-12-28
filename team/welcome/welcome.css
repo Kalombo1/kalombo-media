@@ -20,7 +20,7 @@ button,.btn{cursor:pointer;text-decoration:none;display:inline-flex;align-items:
 #glow{position:absolute;left:40%;top:36%;width:20%;height:30%;background:radial-gradient(50% 50% at 50% 50%,rgba(255,150,60,.28),transparent);pointer-events:none}
 #guest{position:absolute;left:15.625%;top:35.59%;width:34.67%;height:57.12%;pointer-events:none;opacity:0;transition:opacity 1s .3s}.near #guest{opacity:1}
 #guest img{display:block;width:100%;height:100%}
-/* Coach is Kalombo's own real photo, framed on the chair. Nobody draws him. */
+/* Coach is shown by a framed picture of Kalombo on the chair. */
 #guest.at-coach img{position:absolute;left:18.5%;bottom:25%;width:auto;height:56%;aspect-ratio:1;border:.5vmin solid #b48a43;border-radius:3px;box-shadow:0 14px 34px rgba(30,12,3,.6)}
 #draft{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;padding:8px 14px;border-radius:6px;background:rgba(43,25,14,.88);color:#fdf3e2;font-size:15px}
 #card{position:absolute;background:var(--paper);border-radius:10px;box-shadow:0 24px 70px rgba(35,14,4,.5);padding:clamp(20px,2vw,32px);overflow-y:auto;display:grid;gap:16px;align-content:start}
