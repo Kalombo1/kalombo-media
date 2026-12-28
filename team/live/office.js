@@ -11,7 +11,7 @@
     { n: "Maya", role: "Enrollment", job: "Help the right women say yes", c: "#ff9f80", blank: true },
     { n: "Ruth", role: "Client success", job: "Keep every member on track to the finish", c: "#8fb8ff", blank: true },
     { n: "Adam", role: "Content", job: "Tell the story, everywhere she watches", c: "#d6a5ff", blank: true },
-  ].map((p, i) => ({ ...p, url: "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_" + ids[i], pic: "in-" + p.n.toLowerCase() + ".webp?v=2" })).filter(p => p.n !== "Coach");   // Coach stays with the team in the studio
+  ].map((p, i) => ({ ...p, url: "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_" + ids[i], pic: p.n === "Coach" ? "coach.webp?v=2" : "in-" + p.n.toLowerCase() + ".webp?v=2" }));
   const el = (t, text, cls) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const nap = ms => new Promise(r => setTimeout(r, ms)), calm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches);
 
@@ -181,7 +181,7 @@
     F(8.5); g.fillStyle = "#2f8a50"; g.fillText(state === "break" ? "ON A BREAK" : guest ? "WITH " + guest.n.toUpperCase() : "TALK TIMER", 6 * u, 36 * u);
     const now = state === "in" ? Math.min(1, speaking() ? 0.35 + Math.random() * 0.65 : level / 5000) : 0.12 + 0.1 * Math.sin(at / 9); bars.push(now); bars.shift();
     const x0 = W * 0.6, bw = (W * 0.36) / bars.length; bars.forEach((v, i) => { g.fillStyle = i % 5 ? "#5fe888" : "#d8b26a"; const h = Math.max(2 * u, v * 36 * u); g.fillRect(x0 + i * bw, 42 * u - h, bw * 0.6, h); });
-    F(8.6); const L = guest ? ["$ whoami", "  " + guest.n.toLowerCase() + ", " + guest.role.toLowerCase(), "$ cat goal", "  " + guest.job.toLowerCase()] : ["$ office --status", "  fire lit, snow falling", "$ team --ready", "  eve maya ruth adam"];
+    F(8.6); const L = guest ? ["$ whoami", "  " + guest.n.toLowerCase() + ", " + guest.role.toLowerCase(), "$ cat goal", "  " + guest.job.toLowerCase()] : ["$ office --status", "  fire lit, snow falling", "$ team --ready", "  eve coach maya ruth adam"];
     L.forEach((t, i) => { g.fillStyle = t[0] === "$" ? "#5fe888" : "#3f9c60"; g.fillText(t.length > 34 ? t.slice(0, 33) + "\u2026" : t, 6 * u, (50 + i * 12) * u); }); if ((at >> 3) % 2 === 0) { g.fillStyle = "#d8b26a"; g.fillRect(6 * u, 97 * u, 5 * u, 1.5 * u); }
   }
 
