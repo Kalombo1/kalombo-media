@@ -212,7 +212,7 @@
   }
   /* ---------- the second view: his team at work outside the open doors ---------- */
   let out = false;
-  function away(on) { out = on; $("floor").hidden = !on; $("desk").hidden = on; $("oview").textContent = on ? "Back to your office" : "See your team at work"; if (on && !$("fview").src) $("fview").src = "floor.webp?v=1"; if (on && calm) outside(1); }
+  function away(on) { out = on; $("outside").hidden = !on; $("desk").hidden = on; $("oview").textContent = on ? "Back to your office" : "See your team at work"; if (on && !$("fview").src) $("fview").src = "floor.webp?v=1"; if (on && calm) outside(1); }
   function outside(k) {
     const c = $("fsnow"), g = c.getContext("2d"), W = c.width, H = c.height; g.clearRect(0, 0, W, H); g.fillStyle = "#fff";
     for (const f of flakes) { f.y += 0.0026 * f.z * f.z + 0.0009; f.w += 0.03; f.x += Math.sin(f.w) * 0.0007; if (f.y > 1) { f.y = -0.02; f.x = Math.random(); } g.globalAlpha = 0.4 + 0.45 * Math.min(1, f.z - 0.4); g.beginPath(); g.arc(f.x * W, f.y * H, 0.85 * f.z + 0.2, 0, 7); g.fill(); }
