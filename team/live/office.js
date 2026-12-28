@@ -217,16 +217,17 @@
   const front = what => { if (what === "news") news(); $("fnews").hidden = what !== "news"; $("fcode").hidden = what !== "code"; $("fdesk").hidden = what !== "desk"; wall(); clock(); if (!$("front").open) $("front").showModal(); if (what === "code") tabs(); };
   const shut = () => { if ($("front").open) $("front").close(); };
   // The channels' own live streams, in YouTube's own player. Nothing loads until he picks one.
-  const NEWS = [["Bloomberg", "New York", "UCIALMKvObZNtJ6AmdCLP7Lg"], ["Yahoo Finance", "New York", "UCEAZeUIeJs0IjQiqTCdVSIg"], ["CNBC International", "London and Asia", "UCF8HUTbUwPKh2Q-KpGOCVGw"], ["CNBC Africa", "Johannesburg", "UCsba91UGiQLFOb5DN3Z_AdQ"], ["NDTV Profit", "India", "UC3uJIdRFTGgLWrUziaHbzrg"], ["CNN Money", "Brazil, in Portuguese", "UCqfm5IQhpMlfeAWMmVL_uNg"]];
+  // name, place, and the station's own live video; a station that opens a new one each day goes by its channel (UC...)
+  const NEWS = [["Bloomberg", "New York", "QB5BNdBFujE"], ["Yahoo Finance", "New York", "KQp-e_XQnDE"], ["CNBC Africa", "Johannesburg", "pKqpK_E1Vb8"], ["NDTV Profit", "India", "EN-N1xhtBqU"], ["CNN Money", "Brazil, in Portuguese", "UCqfm5IQhpMlfeAWMmVL_uNg"]];
   const YT = "https://www.youtube-nocookie.com", tell = (f, func) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args: "" }), YT);
   function news() {
     $("nwall").replaceChildren(...NEWS.map(([n, where, id]) => {
       const d = el("div", null, "ch"), b = el("button"); b.append(el("b", n), el("small", where));
       b.onclick = () => {
         $("nwall").querySelectorAll("iframe").forEach(f => tell(f, "mute"));
-        const f = el("iframe"); f.title = n + ", live"; f.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture"; f.referrerPolicy = "strict-origin-when-cross-origin"; f.src = YT + "/embed/live_stream?channel=" + id + "&autoplay=1&playsinline=1&rel=0&enablejsapi=1"; b.replaceWith(f);
+        const f = el("iframe"); f.title = n + ", live"; f.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture"; f.referrerPolicy = "strict-origin-when-cross-origin"; f.src = YT + "/embed/" + (id.startsWith("UC") ? "live_stream?channel=" + id + "&" : id + "?") + "autoplay=1&playsinline=1&rel=0&enablejsapi=1"; b.replaceWith(f);
       };
-      const a = el("a", n + " on YouTube"); a.href = "https://www.youtube.com/channel/" + id + "/live"; a.target = "_blank"; a.rel = "noopener noreferrer"; d.append(b, a); return d;
+      const a = el("a", n + " on YouTube"); a.href = "https://www.youtube.com/" + (id.startsWith("UC") ? "channel/" + id + "/live" : "watch?v=" + id); a.target = "_blank"; a.rel = "noopener noreferrer"; d.append(b, a); return d;
     }));
   }
   $("front").addEventListener("close", () => $("nwall").replaceChildren());
