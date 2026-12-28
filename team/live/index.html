@@ -6,12 +6,49 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src wss://api.elevenlabs.io wss://*.elevenlabs.io; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="room.css?v=5">
+<link rel="stylesheet" href="office.css?v=1">
 </head><body>
+<section id="office" hidden>
+  <div id="scene">
+    <img id="view" src="office.webp?v=2" alt="Your office: a tall library with a log fire, two leather chairs across the desk, a conference table, a bar and the city in the snow outside">
+    <canvas id="snow" width="1024" height="288"></canvas>
+    <div id="glow"></div><canvas id="fire" width="120" height="112"></canvas>
+    <button class="wall" id="wall1" aria-label="Bring the code screen forward"><canvas id="code1"></canvas></button>
+    <button class="wall" id="wall2" aria-label="Talk timer, goals and who's next"><canvas id="code2"></canvas></button>
+    <div class="tv" id="tvl" aria-hidden="true"><i></i><i></i><i></i></div><div class="tv" id="tvr" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div id="guest"><img id="gpic" alt=""></div>
+  </div>
+  <div id="desk">
+    <div id="cap" aria-live="polite"><p id="owho"></p><p id="owords"></p></div>
+    <div id="pick"><div id="pickrow"><button id="studio" class="who"><i><img src="studio.webp" alt=""></i><span>The whole team<small>In the studio</small></span></button></div></div>
+    <div id="obar" hidden>
+      <button id="omute" aria-pressed="false"><i></i><span id="ostate">Listening</span><small id="ohint">Press to mute</small></button>
+      <button id="otalk" class="hot" hidden>Talk</button>
+      <button id="btime" aria-label="Talk timer and goals"><b id="bclock">10:00</b></button>
+      <form id="oform"><label for="oline">Or type</label><input id="oline" autocomplete="off" placeholder="Or type here"><button>Send</button></form>
+      <button id="obreak">Take a break</button><button id="obye">Say goodbye</button>
+      <span id="small"><button id="osaid">What was said</button><button id="ozoom">See the whole room</button><button id="omode">Use a Talk button</button></span>
+    </div>
+  </div>
+  <dialog id="front" aria-label="Screen">
+    <button id="fshut">Close</button>
+    <div id="fcode" hidden><div id="ftabs"></div><canvas id="fbig"></canvas></div>
+    <div id="fdesk" hidden>
+      <div id="fl"><p id="fclock">10:00</p><p id="fsub"></p>
+        <div id="fplan" role="group" aria-label="How long"><button data-m="10">10 min</button><button data-m="15">15 min</button><button data-m="20">20 min</button><button data-m="0">No limit</button></div></div>
+      <div id="fr"><div id="ftalk"><h2 id="fname"></h2><p id="fjob"></p>
+        <div id="fask"><button>What did you decide?</button><button>What do you think?</button><button>What's next?</button></div></div>
+        <h2>Who's next</h2><div id="fnext"></div></div>
+    </div>
+  </dialog>
+  <aside id="oside" aria-label="What was said" hidden><div><h2>What was said</h2><button id="ocopy">Copy</button><button id="oshut">Close</button></div><ol id="olog"></ol></aside>
+</section>
 <main id="room" class="idle">
   <section id="door">
     <div><h1 id="hi">Meeting room</h1>
     <p id="why">Nobody is here. This room opens from a private link.</p>
-    <button id="go" class="hot" hidden>Start the meeting</button></div>
+    <button id="go" class="hot" hidden>Start the meeting</button>
+    <button id="tooffice" hidden>Back to my office</button></div>
     <div id="faces" hidden></div>
   </section>
   <section id="table" hidden>
@@ -38,4 +75,5 @@
 </main>
 <script src="listen.js?v=2"></script>
 <script src="room.js?v=5"></script>
+<script src="office.js?v=1"></script>
 </body></html>
