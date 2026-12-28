@@ -21,6 +21,24 @@
   }
   const person = () => btn("I'd rather talk to a person", human, "link");
 
+  // Kalombo's own hello, on film. It is stored scrambled, and only the word in the private link opens it.
+  async function unlock(file, type) {
+    const base = await crypto.subtle.importKey("raw", enc, "HKDF", false, ["deriveKey"]), t = s => new TextEncoder().encode(s);
+    const key = await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: t("welcome-room"), info: t("hello") }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const got = await fetch(file); if (!got.ok) throw new Error(file); const d = await got.arrayBuffer();
+    return URL.createObjectURL(new Blob([await crypto.subtle.decrypt({ name: "AES-GCM", iv: d.slice(0, 12) }, key, d.slice(12))], { type }));
+  }
+  function film() {
+    const sign = $("draft"), was = [...sign.childNodes]; sign.replaceChildren(el("b", {}, W.film.sign)); let left = false;
+    const v = el("video", { cls: "film", playsInline: true, preload: "auto" }); v.setAttribute("playsinline", ""); v.setAttribute("aria-label", W.film.alt);
+    const go = () => { if (left) return; left = true; v.pause(); sign.replaceChildren(...was); door(); };
+    const play = btn(W.film.wait, () => { play.hidden = true; v.controls = true; v.play().catch(() => { play.hidden = false; }); }, "hot play"); play.disabled = true;
+    v.onended = go; v.onerror = go;
+    show(false, el("h1", {}, W.film.title), el("div", { cls: "screen" }, v, play), row(btn(W.film.skip, go, "link")));
+    unlock("hello-still.bin?v=1", "image/jpeg").then(u => { v.poster = u; }).catch(() => {});
+    // A slow phone gets the room, not a wait: if the film can't be opened, go straight in.
+    unlock("hello.bin?v=1", "video/mp4").then(u => { if (left) return; v.src = u; play.disabled = false; play.textContent = W.film.play; }).catch(go);
+  }
   function door() {
     show(false, el("h1", {}, "Come in, we've been expecting you"),
       el("p", { cls: "sub" }, "This is where you meet the Kalombo.club team. All of them are AI. Kalombo is the real coach who built them."),
@@ -144,5 +162,5 @@
   }
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches; requestAnimationFrame(burn);
   W.team.filter(p => p.live).forEach(p => { const i = new Image(); i.src = p.id === "coach" ? "coach.webp?v=1" : "in-" + p.id + ".webp?v=1"; });
-  door();
+  visit ? film() : door();
 })();

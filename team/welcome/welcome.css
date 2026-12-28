@@ -69,3 +69,7 @@ label input,label select{scroll-margin:64px 0 24px}.slip{grid-template-columns:1
 
 /* First name and email, before she picks who to sit with. */
 .hello{width:min(620px,100%);text-align:left}.hello .why{font-size:16px;color:var(--soft)}.hello .row{align-items:center}
+
+/* Kalombo's hello, on arrival. */
+.screen{position:relative;width:min(760px,100%,calc(52vh*16/9));aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#141c33}.film{display:block;width:100%;height:100%;object-fit:contain}
+.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;min-height:60px;padding:12px 26px;border-radius:32px;border:2px solid #fff;white-space:nowrap;box-shadow:0 8px 26px rgba(0,0,0,.45)}.play:disabled{background:rgba(43,25,14,.82);cursor:default}

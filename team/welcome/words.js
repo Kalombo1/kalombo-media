@@ -48,5 +48,7 @@ window.WORDS = {
     // Her own words count too, because she can leave before the answer reaches her.
     said: /\bfaint|passed out|blacked out|black out|chest (pain|hurt|pressure|tight)|(can.?t|cannot|trouble|hard to) breath|dizz|\bi (just |recently )?fell\b(?! in love| asleep| behind| off)|had a fall|kill myself|suicid|end my life|want to die|(can.?t|cannot) go on|hurt myself|(hits|hitting|hurts|hurting) me\b/i,
   },
+  // Before she meets the team, Kalombo says hello himself.
+  film: { sign: "Kalombo himself, on video", title: "A hello from Kalombo", alt: "Kalombo says hello, about 30 seconds, with sound", wait: "Getting it ready...", play: "Play, with sound", skip: "Skip and meet the team" },
   mail: "Kalombo.Club@gmail.com",
 };
