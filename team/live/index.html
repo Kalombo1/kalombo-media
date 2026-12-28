@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src wss://api.elevenlabs.io wss://*.elevenlabs.io; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="room.css?v=5">
-<link rel="stylesheet" href="office.css?v=6">
+<link rel="stylesheet" href="office.css?v=7">
 </head><body>
 <section id="office" hidden>
   <div id="scene">
@@ -21,6 +21,7 @@
   <button id="ofull" class="full" hidden>Full screen</button>
   <div id="desk">
     <div id="cap" aria-live="polite"><p id="owho"></p><p id="owords"></p></div>
+    <div id="okept" hidden><span id="klast"></span><button id="kcopy" class="hot">Copy</button><button id="kall">Your talks</button></div>
     <div id="pick"><div id="pickrow"><button id="studio" class="who"><i><img src="studio.webp" alt=""></i><span>The team<small>In the studio</small></span></button></div></div>
     <div id="obar" hidden>
       <button id="omute" aria-pressed="false"><i></i><span id="ostate">Listening</span><small id="ohint">Press to mute</small></button>
@@ -35,6 +36,7 @@
     <button id="fshut">Close</button>
     <div id="fcode" hidden><div id="ftabs"></div><canvas id="fbig"></canvas></div>
     <div id="fnews" hidden><h2>Business news, live</h2><p id="nsay">Pick a channel. The sound stays with the last one you pick, and it all stops when a talk starts.</p><div id="nwall"></div></div>
+    <div id="ftalks" hidden><h2>Your talks</h2><p id="tsay">Each talk stays here until you clear it, on this computer and in this browser only. Claude can fetch any talk from the last 30 days too. Just ask in your chat.</p><button id="tcopy">Copy all of them</button><ol id="tlist"></ol></div>
     <div id="fdesk" hidden>
       <div id="fl"><p id="fclock">10:00</p><p id="fsub"></p>
         <div id="fplan" role="group" aria-label="How long"><button data-m="10">10 min</button><button data-m="15">15 min</button><button data-m="20">20 min</button><button data-m="0">No limit</button></div></div>
@@ -77,7 +79,8 @@
   </aside>
 </main>
 <script src="listen.js?v=2"></script>
-<script src="room.js?v=6"></script>
-<script src="office.js?v=8"></script>
+<script src="records.js?v=1"></script>
+<script src="room.js?v=7"></script>
+<script src="office.js?v=9"></script>
 <script src="full.js?v=1"></script>
 </body></html>

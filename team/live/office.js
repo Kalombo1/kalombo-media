@@ -20,7 +20,8 @@
   let muted = false, tap = false, tapping = false, state = "empty", rate = 16000, floorId = 0, level = 0, floor = 120, life = 0;
   let playing = [], cursor = 0, line = null, used = 0, plan = 600, told = 0, ticking = 0, run = 0;
   const log = [];                 // { who, text, c, node }, only for the talk that began at `since` with `whom`
-  let since = null, whom = "";
+  let since = null, whom = "", saved = 0;
+  const record = () => ({ id: +since, title: "One-on-one with " + whom, room: "Kalombo, " + whom, lines: log.map(x => [x.who, x.text]) }), keep = () => { if (since && log.length) Records.save(record()); };
   const about = () => since ? "One-on-one with " + whom + ", " + since.toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) + "\nIn the room: Kalombo, " + whom : "";
   const b64 = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ""; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
   const pcm = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Int16Array(u.buffer, 0, u.length >> 1); };
@@ -59,14 +60,14 @@
     else if (m.type === "agent_response") {
       const s = clean(m.agent_response_event.agent_response); if (!s) return; life = Date.now();
       line = write(guest.n, s, guest.c); line.at = 0; caption();
-    } else if (m.type === "agent_response_correction") { const s = clean((m.agent_response_correction_event || {}).corrected_agent_response); if (line && s) { line.text = s; line.node.textContent = s; } }
+    } else if (m.type === "agent_response_correction") { const s = clean((m.agent_response_correction_event || {}).corrected_agent_response); if (line && s) { line.text = s; line.node.textContent = s; keep(); } }
     else if (m.type === "user_transcript") {
       const s = (m.user_transcription_event.user_transcript || "").trim(); if (!s || /^[.\u2026 ]*$/.test(s) || /^\([^)]*\)$/.test(s)) return; life = Date.now();
       line = null; write("Kalombo", s, ""); say("You", s);
     }
   }
   const clean = s => (s || "").replace(/\[[a-z ]+\]/gi, "").replace(/\s+/g, " ").trim();
-  function write(who, text, c) { const x = { who, text, c }; log.push(x); const li = el("li"); li.style.setProperty("--c", c || ""); li.append(el("b", who), x.node = el("span", text)); $("olog").append(li); $("olog").scrollTop = 1e9; return x; }
+  function write(who, text, c) { const x = { who, text, c }; log.push(x); const li = el("li"); li.style.setProperty("--c", c || ""); li.append(el("b", who), x.node = el("span", text)); $("olog").append(li); $("olog").scrollTop = 1e9; keep(); return x; }
 
   function play(c) {
     if (!c.length || !ctx) return; const b = ctx.createBuffer(1, c.length, rate), d = b.getChannelData(0); for (let i = 0; i < c.length; i++) d[i] = c[i] / 32768;
@@ -112,6 +113,7 @@
   /* ---------- what you see ---------- */
   function seat(p) { const g = $("guest"); if (g.dataset.n !== p.n) { g.dataset.n = p.n; $("gpic").src = p.pic; $("gpic").alt = p.n; g.className = "at-" + p.n.toLowerCase(); } }
   function set(s) {
+    if (s === "empty") kept();
     state = s; const o = $("office"); o.className = "is-" + s + (far ? " is-far" : "") + (guest ? " with-" + guest.n.toLowerCase() : ""); if (guest) o.style.setProperty("--c", guest.c);
     $("pick").hidden = s !== "empty"; $("obar").hidden = s === "empty" || s === "coming"; $("obreak").textContent = s === "break" ? "Come back in" : "Take a break"; $("obreak").className = s === "break" ? "hot" : "";
     $("omute").hidden = $("oform").hidden = $("omode").hidden = s === "break"; $("ozoom").textContent = far ? "Come closer" : "See the whole room"; $("otalk").hidden = s === "break" || !tap; clock(); wall();
@@ -216,7 +218,7 @@
   }
 
   /* ---------- buttons ---------- */
-  const front = what => { if (what === "news") news(); $("fnews").hidden = what !== "news"; $("fcode").hidden = what !== "code"; $("fdesk").hidden = what !== "desk"; wall(); clock(); if (!$("front").open) $("front").showModal(); if (what === "code") tabs(); };
+  const front = what => { if (what === "news") news(); if (what === "talks") talks(); $("ftalks").hidden = what !== "talks"; $("fnews").hidden = what !== "news"; $("fcode").hidden = what !== "code"; $("fdesk").hidden = what !== "desk"; wall(); clock(); if (!$("front").open) $("front").showModal(); if (what === "code") tabs(); };
   const shut = () => { if ($("front").open) $("front").close(); };
   // The channels' own live streams, in YouTube's own player. Nothing loads until he picks one.
   // name, place, and the station's own live video; a station that opens a new one each day goes by its channel (UC...)
@@ -245,9 +247,26 @@
   $("obreak").onclick = () => { if (state === "break") invite(guest, true); else rest(); }; $("obye").onclick = bye;
   $("ozoom").onclick = () => { far = !far; set(state); };
   const side = on => { $("oside").hidden = !on; }; $("osaid").onclick = () => side($("oside").hidden); $("oshut").onclick = () => side(false);
-  $("ocopy").onclick = async () => { try { await navigator.clipboard.writeText(about() + "\n\n" + log.map(x => x.who + ": " + x.text).join("\n\n")); $("ocopy").textContent = "Copied"; } catch (e) { $("ocopy").textContent = "Select the words to copy"; } setTimeout(() => { $("ocopy").textContent = "Copy"; }, 2000); };
-  $("studio").onclick = () => { bye(); $("office").hidden = true; $("room").hidden = false; document.title = "Team room"; }; $("tooffice").onclick = () => { $("room").hidden = true; $("office").hidden = false; document.title = "The office"; };
-  addEventListener("pagehide", () => { if (ws) ws.close(1000); });
+  $("ocopy").onclick = () => since && Records.copy(Records.text(record()), $("ocopy"));
+
+  /* ---------- the talks he has had, kept on the door until he clears them ---------- */
+  const time = r => new Date(r.id).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), short = r => r.title.replace("One-on-one with ", "");
+  function kept() {
+    const a = Records.all().sort((x, y) => y.id - x.id); $("okept").hidden = !a.length; if (!a.length) return;
+    $("klast").textContent = "Last talk: " + short(a[0]) + ", " + time(a[0]); $("kcopy").onclick = () => Records.copy(Records.text(a[0]), $("kcopy")); $("kall").textContent = "Your talks (" + a.length + ")";
+  }
+  function talks() {
+    const a = Records.all().sort((x, y) => y.id - x.id); $("tcopy").hidden = a.length < 2; $("tcopy").onclick = () => Records.copy(a.slice().reverse().map(Records.text).join("\n\n\n"), $("tcopy"));
+    $("tlist").replaceChildren(...a.map(r => {
+      const li = el("li"), d = el("details"), s = el("summary"), c = el("button", "Copy", "hot"), x = el("button", "Clear"); s.append(el("b", short(r)), el("span", Records.when(r)));
+      d.append(s, ...r.lines.map(l => { const p = el("p"); p.append(el("b", l[0]), " ", l[1]); return p; }));
+      c.onclick = () => Records.copy(Records.text(r), c); x.onclick = () => { if (x.textContent === "Clear") { x.textContent = "Clear it for good?"; setTimeout(() => { x.textContent = "Clear"; }, 4000); return; } Records.clear(r.id); talks(); kept(); };
+      li.append(d, c, x); return li;
+    })); if (!a.length) $("tlist").append(el("li", "No talks are kept here yet."));
+  }
+  $("kall").onclick = () => front("talks");
+  $("studio").onclick = () => { bye(); $("office").hidden = true; $("room").hidden = false; document.title = "Team room"; }; $("tooffice").onclick = () => { $("room").hidden = true; $("office").hidden = false; document.title = "The office"; kept(); };
+  addEventListener("pagehide", () => { keep(); if (ws) ws.close(1000); });
 
   $("pickrow").prepend(...TEAM.map(p => chip(p, () => invite(p)))); TEAM.forEach(p => { const i = new Image(); i.src = p.pic; });
   $("room").hidden = true; $("tooffice").hidden = false; $("office").hidden = false; document.title = "The office"; set("empty"); say();

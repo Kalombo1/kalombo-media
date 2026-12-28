@@ -29,7 +29,7 @@
   const host = pack.host || "You", LIMIT = pack.limit || 2400;
   const team = pack.team.map(p => ({ ...p, seen: 0, turn: null, floorId: 0, ws: null, rate: 16000 }));
   const log = [];            // { who, text, c, heard }
-  let queue = [], current = null, ahead = null, t0 = 0, tick = 0, ctx = null, over = true, opened = false;
+  let queue = [], current = null, ahead = null, t0 = 0, saved = 0, tick = 0, ctx = null, over = true, opened = false;
   let held = [], onHold = false, idleAt = 0, lastTurn = null, lastBy = team[0].n;
 
   /* ---------- the line to each person ---------- */
@@ -291,6 +291,7 @@
     if (current && current.shown) stage(current.sound || current.mute ? "speak" : "think");
   }
   function stage(cls, p) { const s = $("stage"); if (s.className !== cls) s.className = cls; if (p) s.style.setProperty("--c", p.c); else if (/open/.test(cls)) s.style.removeProperty("--c"); }
+  const keep = () => { if (pack.standing && t0) Records.save({ id: t0, title: pack.title || "Team meeting", room: host + ", " + team.map(p => p.n).join(", "), lines: log.filter(x => x.heard).map(x => [x.who, x.text + (x.cut ? " (cut short)" : "")]) }); };   // it can be copied later from the office door
   function label() { const li = el("li"), h = about().split("\n"); li.append(el("b", h[0]), el("span", h[1])); $("log").append(li); }
   function write(x) {
     if (!log.includes(x)) log.push(x);
@@ -369,14 +370,14 @@
       if (voice.used) speak(); feed(); settle(); finished(); state(); const now = Date.now(), s = Math.floor((now - t0) / 1000);
       if (ducked && !real && !ear.speech && now - ear.last > 1500) { duck(false); during = false; }
       if (!him() && !current && !onHold && held.length && !ear.speech && !tapping && now - idleAt > (lastTurn && /\?\s*$/.test(lastTurn.text) ? 11000 : 5000)) resume();
-      $("clock").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); $("clock").className = s > LIMIT - 120 ? "late" : "";
+      $("clock").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); $("clock").className = s > LIMIT - 120 ? "late" : ""; if (now - saved > 2000) { saved = now; keep(); }
       if (s >= LIMIT - 5) finishAll("The time ran out.");
     }, 100);
     glow(); seats(); call([team[0]], pack.open || "Open the meeting in two short sentences, then give " + host + " the floor."); if (pack.loop) check();
   }
   function finishAll(msg) {
-    if (over) return; over = true; clearInterval(tick); hush(); [...team, ears, voice].forEach(p => { if (p.ws) p.ws.close(1000); }); if (stream) stream.getTracks().forEach(t => t.stop());
-    room.className = "over"; $("table").hidden = true; $("side").hidden = false; $("shut").hidden = true; $("faces").hidden = true; $("hi").textContent = "Meeting over"; $("why").textContent = msg + " Copy what was said before you close this tab."; $("go").hidden = !pack.standing; if (pack.standing) { $("go").disabled = false; $("go").textContent = "Open the room again"; $("go").onclick = () => location.reload(); } sessionStorage.removeItem("team");
+    if (over) return; over = true; clearInterval(tick); keep(); hush(); [...team, ears, voice].forEach(p => { if (p.ws) p.ws.close(1000); }); if (stream) stream.getTracks().forEach(t => t.stop());
+    room.className = "over"; $("table").hidden = true; $("side").hidden = false; $("shut").hidden = true; $("faces").hidden = true; $("hi").textContent = "Meeting over"; $("why").textContent = msg + (pack.standing ? " What was said is kept on your office door, under Your talks." : " Copy what was said before you close this tab."); $("go").hidden = !pack.standing; if (pack.standing) { $("go").disabled = false; $("go").textContent = "Open the room again"; $("go").onclick = () => location.reload(); } sessionStorage.removeItem("team");
   }
 
   // Sound check, only with a test link: a recorded voice plays into the listening line while the room can hear itself.
@@ -409,5 +410,5 @@
   const side = on => { $("side").hidden = !on; $("said").setAttribute("aria-expanded", String(on)); if (on) $("log").scrollTop = 1e9; };
   $("said").onclick = () => side($("side").hidden); $("shut").onclick = () => side(false);
   $("copy").onclick = async () => { try { await navigator.clipboard.writeText(notes()); $("copy").textContent = "Copied"; } catch (e) { const r = document.createRange(); r.selectNodeContents($("log")); getSelection().removeAllRanges(); getSelection().addRange(r); $("copy").textContent = "Selected"; } setTimeout(() => { $("copy").textContent = "Copy"; }, 2000); };
-  addEventListener("pagehide", () => [...team, ears, voice].forEach(p => { if (p.ws) p.ws.close(1000); }));
+  addEventListener("pagehide", () => { if (!over) keep(); [...team, ears, voice].forEach(p => { if (p.ws) p.ws.close(1000); }); });
 })();
