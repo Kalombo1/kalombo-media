@@ -16,7 +16,7 @@ window.liveTalk = (url, ctx, on) => {
     else if (m.type === "audio") { const a = m.audio_event; if (a.event_id >= floorId && a.audio_base_64) play(pcm(a.audio_base_64)); }
     else if (m.type === "interruption") { floorId = m.interruption_event.event_id; hush(); }
     else if (m.type === "agent_response") { const s = clean(m.agent_response_event.agent_response); if (s) last = on.line(false, s); }
-    else if (m.type === "agent_response_correction") { const s = clean((m.agent_response_correction_event || {}).corrected_agent_response); if (last && s) last.textContent = s; }
+    else if (m.type === "agent_response_correction") { const s = clean((m.agent_response_correction_event || {}).corrected_agent_response); if (last && s) last.textContent = on.tidy(s); }
     else if (m.type === "user_transcript") { const s = (m.user_transcription_event.user_transcript || "").trim(); if (s && !/^[.\u2026 ]*$/.test(s) && !/^\([^)]*\)$/.test(s)) on.line(true, s); }
   }
   // Asks for the microphone. Without one, the guest can still type and listen.

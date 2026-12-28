@@ -2,21 +2,21 @@
 (async () => {
   const $ = id => document.getElementById(id), W = window.WORDS, room = $("room"), card = $("card");
   // The room opens from a link with a key after the # sign. Browsers never send that part to a server.
-  const KEY = "dc9eabe87ef22adba0ba9b67a369d9fdcbab1a4b6dd5fec97d11cc45c28d21e1", [door1, pass] = location.hash.slice(1).split("&maya="), enc = new TextEncoder().encode(door1);
+  const KEY = "dc9eabe87ef22adba0ba9b67a369d9fdcbab1a4b6dd5fec97d11cc45c28d21e1", [door1, ...passes] = location.hash.slice(1).split("&"), enc = new TextEncoder().encode(door1);
   const seen = [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc))].map(b => b.toString(16).padStart(2, "0")).join("");
   if (seen !== KEY) return;
-  let way = null; try { const [a, k] = atob((pass || "").replace(/-/g, "+").replace(/_/g, "/")).split("|"); if (/^agent_[a-z0-9]{20,40}$/.test(a) && /^cvtkn_[A-Za-z0-9]+$/.test(k)) way = "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=" + a + "&conversation_signature=" + k; } catch (e) {}
-  if (way) $("draft").lastChild.textContent = " Maya's voice is live, on this link only.";
+  const ways = {}; for (const part of passes) { const [id, pass] = part.split("="); try { const [a, k] = atob(pass.replace(/-/g, "+").replace(/_/g, "/")).split("|"); if (/^(maya|coach)$/.test(id) && /^agent_[a-z0-9]{20,40}$/.test(a) && /^cvtkn_[A-Za-z0-9]+$/.test(k)) ways[id] = "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=" + a + "&conversation_signature=" + k; } catch (e) {} }
+  const on = W.team.filter(p => ways[p.id]).map(p => p.n); if (on.length) $("draft").lastChild.textContent = on.length > 1 ? " " + on.join(" and ") + " are live, on this link only." : " " + on[0] + (on[0] === "Maya" ? "'s voice is live," : " is live,") + " on this link only.";
   $("shut").hidden = true; room.hidden = false;
 
   const el = (tag, o = {}, ...kids) => { const { cls, on, ...rest } = o, e = document.createElement(tag); if (cls) e.className = cls; if (on) e.onclick = on; for (const k in rest) k in e ? e[k] = rest[k] : e.setAttribute(k, rest[k]); e.append(...kids.filter(x => x != null)); return e; };
   const btn = (text, on, cls) => el("button", { type: "button", cls, on }, text), row = (...k) => el("div", { cls: "row" }, ...k);
-  const by = n => W.team.find(p => p.n === n), face = p => el("img", { src: "head-" + p.n.toLowerCase() + ".webp?v=1", alt: "" });
+  const by = n => W.team.find(p => p.n === n), face = p => el("img", { src: "head-" + p.id + ".webp?v=1", alt: "" });
   let pace = null, who = null;
 
   function show(near, ...kids) {
     room.className = near ? "near" : "far"; card.replaceChildren(...kids.filter(k => k != null)); card.scrollTop = 0; card.focus({ preventScroll: true });
-    if (near) { const f = "at-" + who.n.toLowerCase(); if ($("guest").className !== f) { $("guest").className = f; $("gpic").src = who.n === "Coach" ? "coach.webp?v=1" : "in-" + who.n.toLowerCase() + ".webp?v=1"; } $("gpic").alt = who.n === "Coach" ? "A framed picture of Kalombo on the armchair, standing in for Coach, his AI" : who.n + ", in the armchair across from you"; }
+    if (near) { const f = "at-" + who.id; if ($("guest").className !== f) { $("guest").className = f; $("gpic").src = who.id === "coach" ? "coach.webp?v=1" : "in-" + who.id + ".webp?v=1"; } $("gpic").alt = who.id === "coach" ? "A framed picture of Kalombo on the armchair, standing in for Kalombo ai" : who.n + ", in the armchair across from you"; }
   }
   const person = () => btn("I'd rather talk to a person", human, "link");
 
@@ -31,14 +31,14 @@
     const team = el("div", { cls: "team" }, ...open.map(t => el("button", { type: "button", cls: t.n === "Maya" ? "who first" : "who", on: () => { who = t; before(); } }, face(t), el("div", {}, el("b", {}, t.n), el("span", {}, t.does)), t.n === "Maya" ? el("em", {}, "Good place to start") : null)));
     team.style.setProperty("--n", open.length);
     show(false, el("h1", {}, p.title), el("p", { cls: "sub" }, p.line), team,
-      p.also ? el("div", { cls: "also" }, ...rest.map(t => el("span", {}, face(t), t.n + ": " + t.does.toLowerCase().replace("kalombo", "Kalombo")))) : null,
+      p.also ? el("div", { cls: "also" }, el("b", {}, "Coming soon"), ...rest.map(t => el("span", {}, face(t), t.n + ": " + t.does.toLowerCase().replace("kalombo", "Kalombo")))) : null,
       row(btn("Have the team call me instead", () => { who = by("Maya"); call(); }, "link"), btn("Change my answer", door, "link"), person()));
   }
   function before() {
     const p = who, x = (t, d) => el("div", {}, el("dt", {}, t), el("dd", {}, d));
-    show(true, el("h1", {}, "Meet " + p.n), el("p", {}, el("b", {}, p.n + " is an AI. "), p.her + " voice is made by a computer."),
+    show(true, el("h1", {}, "Meet " + p.n), el("p", {}, el("b", {}, (p.is || p.n + " is an AI.") + " "), p.voice || p.her + " voice is made by a computer."),
       el("dl", {}, x("What " + p.she.toLowerCase() + " does", p.job), x("How long", "Up to five minutes. You can stop whenever you like."), x("What's kept", W.kept[p.n] || W.kept.other)),
-      row(btn("Talk with " + p.n, () => way && p.n === "Maya" ? live(true) : talk(), "hot"), btn("Type instead", () => way && p.n === "Maya" ? live(false) : talk()), btn("Pick someone else", choose, "link")),
+      row(btn("Talk with " + p.n, () => ways[p.id] ? live(true) : talk(), "hot"), btn("Type instead", () => ways[p.id] ? live(false) : talk()), btn("Pick someone else", choose, "link")),
       el("p", { cls: "care" }, "Nobody here is a doctor. In a crisis, call or text 988. In danger, call 911."));
   }
   function talk() {
@@ -50,23 +50,25 @@
     }
     show(true, el("p", { cls: "tag" }, "A sample talk, with no live voice"), list, row(more, done)); add();
   }
+  // What they say out loud, written the way we write it.
+  const tidy = s => s.replace(/kalombo dot club at gmail dot com/gi, W.mail).replace(/kalombo dot club(?: slash huddle)?/gi, m => /huddle/i.test(m) ? "Kalombo.club/huddle" : "Kalombo.club").replace(/\bKalombo A\.?\s?I\b\.?(?=\s|[,?!']|$)/g, m => "Kalombo ai" + (/\.$/.test(m) ? "." : ""));
   // The real thing, for a link that carries a pass.
   async function live(voice) {
     const p = who, list = el("ol", { cls: "talk live" }), say = el("p", { cls: "state", role: "status" }, p.n + " is coming over..."), clock = el("span", {}, "5:00"); let t = null, hasMic = false, muted = false, left = 300, tick = 0, gone = false;
     const finish = f => { if (gone) return; gone = true; clearInterval(tick); if (t) t.stop(); ctx.close().catch(() => {}); f(); };
     const ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
-    const line = (me, text) => { const w = el("span", {}, text); list.append(el("li", { cls: me ? "me" : "" }, el("b", {}, me ? "You" : p.n), w)); list.scrollTop = list.scrollHeight; return w; };
+    const line = (me, text) => { const w = el("span", {}, tidy(text)); list.append(el("li", { cls: me ? "me" : "" }, el("b", {}, me ? "You" : p.n), w)); list.scrollTop = list.scrollHeight; return w; };
     const mute = btn("Mute me", () => { muted = !muted; t.mute(muted); mute.textContent = muted ? "Unmute me" : "Mute me"; }), box = el("input", { id: "line", autocomplete: "off", placeholder: "Or type here" }), form = el("form", { cls: "line" }, box, el("button", { type: "submit" }, "Send"));
     box.setAttribute("aria-label", "Type to " + p.n); mute.hidden = form.hidden = true;
     form.onsubmit = e => { e.preventDefault(); const s = box.value.trim(); if (!s) return; box.value = ""; line(true, s); t.type(s); };
     show(true, el("div", { cls: "top" }, say, clock), list, form, row(btn("End the talk", () => finish(after), "hot"), mute));
-    t = liveTalk(way, ctx, { line, end: () => finish(after) });
+    t = liveTalk(ways[p.id], ctx, { line, tidy, end: () => finish(after) });
     if (voice) hasMic = await t.mic(); if (gone) return;
     try { await t.open(); } catch (e) { finish(() => show(true, el("h1", {}, p.n + " couldn't come in"), el("p", { cls: "sub" }, "This private way in may have run out. Ask Claude for a new link."), row(btn("Try again", () => live(voice), "hot"), btn("Pick someone else", choose, "link")))); return; }
     if (gone) return; form.hidden = false; mute.hidden = !hasMic;
     const from = Date.now(); tick = setInterval(() => {
       left = Math.max(0, 300 - Math.floor((Date.now() - from) / 1000)); clock.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
-      const s = t.speaking() ? p.n + " is talking" : !hasMic ? (voice ? "Your microphone is off. Type below" : "Type below") : muted ? "You're muted" : p.n + " is listening"; if (say.textContent !== s) say.textContent = s;
+      const s = t.speaking() ? p.n + " is talking" : !hasMic ? (voice ? "No microphone here. Type, or open this link in your own browser" : "Type below") : muted ? "You're muted" : p.n + " is listening"; if (say.textContent !== s) say.textContent = s;
     }, 200);
   }
   function after() {
@@ -112,6 +114,6 @@
     g.globalCompositeOperation = "source-over";
   }
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches; requestAnimationFrame(burn);
-  W.team.forEach(p => { const i = new Image(); i.src = p.n === "Coach" ? "coach.webp?v=1" : "in-" + p.n.toLowerCase() + ".webp?v=1"; });
+  W.team.filter(p => p.live).forEach(p => { const i = new Image(); i.src = p.id === "coach" ? "coach.webp?v=1" : "in-" + p.id + ".webp?v=1"; });
   door();
 })();
