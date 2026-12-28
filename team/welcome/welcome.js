@@ -78,7 +78,7 @@
     const p = who, list = el("ol", { cls: "talk live" }), say = el("p", { cls: "state", role: "status" }, p.n + " is coming over..."), clock = el("span", {}, "5:00"); let t = null, hasMic = false, muted = false, left = 300, tick = 0, gone = false;
     const finish = f => { if (gone) return; gone = true; clearInterval(tick); if (t) t.stop(); ctx.close().catch(() => {}); f(); };
     const ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
-    const line = (me, text) => { if (!me && W.visit.care.test(text)) care = true; const w = el("span", {}, tidy(text)); list.append(el("li", { cls: me ? "me" : "" }, el("b", {}, me ? "You" : p.n), w)); list.scrollTop = list.scrollHeight; return w; };
+    const line = (me, text) => { if ((me ? W.visit.said : W.visit.care).test(text)) care = true; const w = el("span", {}, tidy(text)); list.append(el("li", { cls: me ? "me" : "" }, el("b", {}, me ? "You" : p.n), w)); list.scrollTop = list.scrollHeight; return w; };
     const mute = btn("Mute me", () => { muted = !muted; t.mute(muted); mute.textContent = muted ? "Unmute me" : "Mute me"; }), box = el("input", { id: "line", autocomplete: "off", placeholder: "Or type here" }), form = el("form", { cls: "line" }, box, el("button", { type: "submit" }, "Send"));
     box.setAttribute("aria-label", "Type to " + p.n); mute.hidden = form.hidden = true;
     form.onsubmit = e => { e.preventDefault(); const s = box.value.trim(); if (!s) return; box.value = ""; line(true, s); t.type(s); };

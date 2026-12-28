@@ -42,9 +42,11 @@ window.WORDS = {
     score: "The Halftime Score shows where you're starting from. It's free, and you do it at home.",
     doctor: "Show your doctor the five tests first if you have a heart or bone condition, a joint replacement, recent surgery, a recent fall, chest pain or dizziness, or anything a doctor is watching.",
     later: "Would you like Kalombo ai as your coach one day? There's no rush.",
-    first: "Nothing else here matters today. Please make that call, and tell someone close to you.",
+    first: "Before you try anything here, please talk to your doctor today, or call the number you were given. Tell someone close to you, too. If it's happening now, call 911.",
     busy: "This room takes one talk at a time, and only a few each day. Wait a minute, then try again. If it still won't open, tell Kalombo.",
     care: /nine one one|nine eight eight|\b911\b|\b988\b|call your doctor|doctor today|hotline|helpline/i,
+    // Her own words count too, because she can leave before the answer reaches her.
+    said: /\bfaint|passed out|blacked out|black out|chest (pain|hurt|pressure|tight)|(can.?t|cannot|trouble|hard to) breath|dizz|\bi (just |recently )?fell\b(?! in love| asleep| behind| off)|had a fall|kill myself|suicid|end my life|want to die|(can.?t|cannot) go on|hurt myself|(hits|hitting|hurts|hurting) me\b/i,
   },
   mail: "Kalombo.Club@gmail.com",
 };
