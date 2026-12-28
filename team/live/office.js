@@ -45,9 +45,9 @@
     });
   }
   function hello(p, back) {
-    const day = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    const day = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) + ", and his clock says " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
     const so = back && log.length ? log.slice(-60).map(x => x.who + ": " + x.text).join("\n") : "";
-    return "A note from the office page, not from Kalombo. Today is " + day + ". You are sitting across the desk from Kalombo in his office for a private one-on-one, talking out loud. Only the two of you are here, and from now on everything you hear is Kalombo himself. Talk the way people do across a desk: one to four short sentences at a time, and more only when he asks. You have about " + Math.max(1, Math.round((plan - used) / 60)) + " minutes. Don't mention this note.\n\n" +
+    return "A note from the office page, not from Kalombo. Today is " + day + ". You are sitting across the desk from Kalombo in his office for a private one-on-one, talking out loud. Only the two of you are here, and from now on everything you hear is Kalombo himself. He knows you well and knows you're an AI, so skip the introduction. Talk the way people do across a desk: one to four short sentences at a time, and more only when he asks. You have about " + Math.max(1, Math.round((plan - used) / 60)) + " minutes. Don't mention this note.\n\n" +
       (so ? "You two were already talking, and he took a break. What was said so far:\n" + so + "\n\nWelcome him back in a few words and pick up where you left off." : "Greet him in one short sentence, and ask what he wants to start with.");
   }
   function heard(m) {
@@ -153,7 +153,7 @@
 
   /* ---------- screens with code running on them ---------- */
   const CODE = {
-    JavaScript: 'async function meet(who) {\n  const room = await office.open(who);\n  room.on("voice", v => listen(v));\n\n  for await (const line of room) {\n    screen.write(line.text);\n    if (line.done) next(line.who);\n  }\n  return room.notes();\n}\n\nconst team = ["Eve", "Coach", "Maya",\n              "Ruth", "Adam"];\nawait Promise.all(team.map(invite));\n\n// The fire is lit. The door is open.\nfire.light({ logs: 3, glow: 0.9 });\nsnow.fall({ flakes: 140, wind: 0.2 });\n',
+    JavaScript: 'async function meet(who) {\n  const room = await office.open(who);\n  room.on("voice", v => listen(v));\n\n  for await (const line of room) {\n    screen.write(line.text);\n    if (line.done) next(line.who);\n  }\n  return room.notes();\n}\n\nconst team = ["Eve", "Maya",\n              "Ruth", "Adam"];\nawait Promise.all(team.map(invite));\n\n// The fire is lit. The door is open.\nfire.light({ logs: 3, glow: 0.9 });\nsnow.fall({ flakes: 140, wind: 0.2 });\n',
     Python: 'def halftime(tests):\n    """Five tests, one number."""\n    best = [max(t.tries) for t in tests]\n    return round(sum(best) / len(best), 1)\n\nfor week in range(1, 13):\n    plan = build(week, focus="strength")\n    plan.add("balance", minutes=5)\n    plan.check_in(day="Sunday")\n    print(week, plan.next_step)\n\nclass Second_Half:\n    age = "just a number"\n\n    def play(self):\n        return "to win"\n\n',
     SQL: "SELECT week, focus, next_step\nFROM   comeback_plan\nWHERE  week BETWEEN 1 AND 12\nORDER  BY week;\n\nCREATE TABLE halftime_score (\n  taken_on  DATE     NOT NULL,\n  balance   INTEGER  CHECK (balance >= 0),\n  strength  INTEGER  CHECK (strength >= 0),\n  PRIMARY KEY (taken_on)\n);\n\n-- Fifty is halftime. Play the second half.\nSELECT 'still burning' AS status;\n\n",
   }, LANGS = Object.keys(CODE);

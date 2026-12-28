@@ -1,7 +1,7 @@
 /* A scholar's library after hours: dark walnut, brass and firelight. Everything on the wall is placed in percent of the picture. */
 #office{--brass:#d8b26a;--cream:#f6ecd9;--walnut:#170d07;position:fixed;inset:0;overflow:hidden;background:var(--walnut);color:var(--cream);font:16px/1.45 RoomSans,system-ui,sans-serif}
 #office button,#office input{background:rgba(26,15,8,.86);border:1px solid #6d5230;color:var(--cream);border-radius:3px}
-#office button:hover{border-color:var(--brass)}#office :focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+#obar button{white-space:nowrap}#office button:hover{border-color:var(--brass)}#office :focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 #office .hot{background:var(--brass);color:#1a0f08;border-color:var(--brass);font-size:17px;padding:8px 20px}
 #scene{position:absolute;bottom:0;left:50%;width:max(100vw,177.78vh);height:max(100vh,56.25vw);margin-left:calc(max(100vw,177.78vh)/-2);transform-origin:30% 64%;transition:transform 2.2s cubic-bezier(.4,0,.2,1)}
 @supports(height:1svh){#scene{width:max(100vw,177.78svh);height:max(100svh,56.25vw);margin-left:calc(max(100vw,177.78svh)/-2)}}
@@ -49,11 +49,12 @@
 #oside>div{display:flex;gap:8px;align-items:center;padding:14px 18px;border-bottom:1px solid #4a3620}#oside h2{font-size:22px;margin-right:auto}
 #olog{list-style:none;margin:0;padding:4px 18px 30px;overflow-y:auto}#olog li{padding:12px 0;border-bottom:1px solid #35261a}#olog b{display:block;color:var(--c,var(--brass));font-size:14px}
 @media(max-width:820px) and (orientation:portrait){
-  #scene{bottom:auto;top:0;height:64vh;width:113.8vh;margin-left:-56.9vh;transform-origin:50% 0;transform:translateX(-1%)}@supports(height:1svh){#scene{height:64svh;width:113.8svh;margin-left:-56.9svh}}
+  #scene{bottom:auto;top:0;height:74vh;width:131.6vh;margin-left:-65.8vh;transform-origin:50% 0;transform:translateX(-1%)}@supports(height:1svh){#scene{height:74svh;width:131.6svh;margin-left:-65.8svh}}
   .is-in #scene,.is-coming #scene{transform:translateX(18%)}.is-far #scene{transform:translateX(-1%)!important}
-  #desk{top:50vh;padding:70px 12px 12px;align-content:end;background:linear-gradient(transparent,#170d07 24%)}
+  #desk{top:46vh;padding:70px 12px 12px;align-content:end;background:linear-gradient(transparent 20%,rgba(23,13,7,.82) 52%,#170d07 60%)}
+  #studio{grid-column:1/-1}
   #pickrow{grid-template-columns:1fr 1fr}#office .who{min-height:58px;padding:4px 8px 4px 5px}.who i{width:44px;height:44px}
-  #office #omute{flex:1 1 150px;min-width:0}#oform{order:3;flex-basis:100%}#obreak,#obye{flex:1}#small{order:4}
+  #office #omute{flex:1 1 150px;min-width:0}#office #obar button{padding-inline:12px}#oform{order:3;flex-basis:100%}#obreak,#obye{flex:1}#small{order:4}
   #fdesk{grid-template-columns:minmax(0,1fr);gap:16px}#front{padding:14px}
 }
 @media(max-height:480px){#desk{padding-top:50px;gap:6px}#owords,#owords.ask{font-size:20px}#office .who{min-height:48px}.who i{width:36px;height:36px}}
