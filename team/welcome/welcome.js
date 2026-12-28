@@ -20,7 +20,7 @@
 
   function door() {
     show(false, el("h1", {}, "Come in, we've been expecting you"),
-      el("p", { cls: "sub" }, "This is where you meet Kalombo's team. All of them are AI. Kalombo is the real coach who built them."),
+      el("p", { cls: "sub" }, "This is where you meet the Kalombo.club team. All of them are AI. Kalombo is the real coach who built them."),
       el("p", { cls: "ask" }, "How do you feel about AI helping you?"),
       el("div", { cls: "feel" }, ...Object.entries(W.paces).map(([k, p]) => btn(p.button, () => { pace = k; choose(); }))), person());
   }
@@ -66,15 +66,15 @@
       if (miss) { oops.textContent = miss[1]; f[miss[0]].focus(); return; }
       kept({ "Name": v("name"), "Number": v("phone"), "Who calls": v("from"), "Best time": v("when"), "How you feel about AI": pace ? W.paces[pace].button : "Not asked", "Signed": v("sign") + ", " + new Date().toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" }), "Wording you agreed to": W.okay.version });
     };
-    show(true, el("h1", {}, "Would you like a call?"), el("p", { cls: "sub" }, "The team only calls people who ask for it here, in writing. You don't need this to talk in this room."), form);
+    show(true, el("h1", {}, "Would you like a call?"), el("p", { cls: "sub" }, "Kalombo.club only calls people who ask for it here, in writing. You don't need this to talk in this room."), form);
   }
   function kept(r) {
-    show(true, el("p", { cls: "tag" }, "Draft: nothing was sent or saved"), el("h1", {}, "Thank you, you're on the list"), el("p", { cls: "sub" }, "When this room opens, Kalombo's team would keep a private copy of this:"),
+    show(true, el("p", { cls: "tag" }, "Draft: nothing was sent or saved"), el("h1", {}, "Thank you, you're on the list"), el("p", { cls: "sub" }, "When this room opens, Kalombo.club would keep a private copy of this:"),
       el("dl", { cls: "slip" }, ...Object.entries(r).map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v)))), el("p", {}, "Changed your mind? Say “stop” on any call, or email " + W.mail + "."), row(btn("Back to the team", choose, "hot"), btn("That's all for today", bye, "link")));
   }
   function human() {
-    show(false, el("h1", {}, "That's fine by us"), el("p", { cls: "sub" }, "You don't have to talk to an AI to be part of this. Write to Kalombo, and say what you're hoping for."),
-      row(el("a", { cls: "btn hot", href: "mailto:" + W.mail }, "Email Kalombo"), btn("Back to the room", door)), el("p", {}, W.mail));
+    show(false, el("h1", {}, "That's fine by us"), el("p", { cls: "sub" }, "You don't have to talk to an AI to be part of this. Write to Kalombo.club, and say what you're hoping for."),
+      row(el("a", { cls: "btn hot", href: "mailto:" + W.mail }, "Email Kalombo.club"), btn("Back to the room", door)), el("p", {}, W.mail));
   }
   function bye() { show(false, el("h1", {}, "It was good to have you here"), el("p", { cls: "sub" }, "The door stays open. Come back with the same link."), row(btn("Come back in", door, "hot"))); }
 
