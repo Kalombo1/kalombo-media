@@ -314,5 +314,5 @@
   if (window.MINE_NEW) { $("okept").hidden = false; $("klast").textContent = "The numbers are in. They come up behind each person you bring in."; }
   // A look at the room with somebody in the chair, for checking pictures. No voice, no microphone, nothing sent.
   const look = (/[?&]look=([a-z]+)/.exec(location.search || "") || [])[1], seen = look && TEAM.find(x => x.n.toLowerCase() === look);
-  if (seen) { guest = seen; seat(seen); set("in"); $("obar").hidden = true; }
+  if (seen) { life = Date.now(); guest = seen; seat(seen); set("in"); $("obar").hidden = true; }
 })();
