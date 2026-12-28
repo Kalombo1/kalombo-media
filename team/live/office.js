@@ -11,7 +11,7 @@
     { n: "Maya", role: "Enrollment", job: "Help the right women say yes", c: "#ff9f80", blank: true },
     { n: "Ruth", role: "Client success", job: "Keep every member on track to the finish", c: "#8fb8ff", blank: true },
     { n: "Adam", role: "Content", job: "Tell the story, everywhere she watches", c: "#d6a5ff", blank: true },
-  ].map((p, i) => ({ ...p, url: "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_" + ids[i], pic: "in-" + p.n.toLowerCase() + ".webp" })).filter(p => p.n !== "Coach");   // Coach stays with the team in the studio
+  ].map((p, i) => ({ ...p, url: "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_" + ids[i], pic: "in-" + p.n.toLowerCase() + ".webp?v=2" })).filter(p => p.n !== "Coach");   // Coach stays with the team in the studio
   const el = (t, text, cls) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const nap = ms => new Promise(r => setTimeout(r, ms)), calm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches);
 
