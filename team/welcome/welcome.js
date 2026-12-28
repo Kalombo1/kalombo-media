@@ -12,7 +12,7 @@
   const el = (tag, o = {}, ...kids) => { const { cls, on, ...rest } = o, e = document.createElement(tag); if (cls) e.className = cls; if (on) e.onclick = on; for (const k in rest) k in e ? e[k] = rest[k] : e.setAttribute(k, rest[k]); e.append(...kids.filter(x => x != null)); return e; };
   const btn = (text, on, cls) => el("button", { type: "button", cls, on }, text), row = (...k) => el("div", { cls: "row" }, ...k);
   const by = n => W.team.find(p => p.n === n), face = p => el("img", { src: "head-" + p.id + ".webp?v=1", alt: "" });
-  let pace = null, who = null;
+  let pace = null, who = null, guest = null; // guest: first name and email, held only while this page is open
 
   function show(near, ...kids) {
     room.className = near ? "near" : "far"; card.replaceChildren(...kids.filter(k => k != null)); card.scrollTop = 0; card.focus({ preventScroll: true });
@@ -24,7 +24,17 @@
     show(false, el("h1", {}, "Come in, we've been expecting you"),
       el("p", { cls: "sub" }, "This is where you meet the Kalombo.club team. All of them are AI. Kalombo is the real coach who built them."),
       el("p", { cls: "ask" }, "How do you feel about AI helping you?"),
-      el("div", { cls: "feel" }, ...Object.entries(W.paces).map(([k, p]) => btn(p.button, () => { pace = k; choose(); }))), person());
+      el("div", { cls: "feel" }, ...Object.entries(W.paces).map(([k, p]) => btn(p.button, () => { pace = k; guest ? choose() : hello(); }))), person());
+  }
+  // Her first name lets them greet her, and the email is for the recap. This draft keeps neither.
+  function hello() {
+    const text = (id, label, o) => el("label", {}, label, el("input", { id, name: id, required: true, ...o })), oops = el("p", { id: "oops", role: "alert" });
+    const name = () => form.elements.first.value.replace(/[^\p{L}\p{M}' -]/gu, "").replace(/\s+/g, " ").trim().slice(0, 24);
+    const form = el("form", { cls: "hello", noValidate: true, autocomplete: "on" }, el("div", { cls: "two" }, text("first", "Your first name", { autocomplete: "given-name", maxLength: 24, value: guest ? guest.first : "" }), text("email", "Your email", { type: "email", autocomplete: "email", value: guest ? guest.email : "" })),
+      el("p", { cls: "why" }, W.recap.why), oops, row(el("button", { type: "submit", cls: "hot" }, "Email me my recap"), btn("Go in without a recap", () => { if (!name()) return miss("first", "Please add your first name, so they know who they're talking to."); guest = { first: name(), email: "" }; choose(); }, "link")));
+    const miss = (id, t) => { oops.textContent = t; form.elements[id].focus(); };
+    form.onsubmit = e => { e.preventDefault(); const mail = form.elements.email.value.trim(); if (!name()) return miss("first", "Please add your first name, so they know who they're talking to."); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return miss("email", "Please check the email address, so your recap can reach you."); guest = { first: name(), email: mail }; choose(); };
+    show(false, el("h1", {}, "Who's coming in?"), el("p", { cls: "sub" }, W.recap.ask), form, btn("Go back", door, "link"));
   }
   function choose() {
     const p = W.paces[pace], open = p.open.map(by), rest = W.team.filter(t => !p.open.includes(t.n));
@@ -42,7 +52,7 @@
       el("p", { cls: "care" }, "Nobody here is a doctor. In a crisis, call or text 988. In danger, call 911."));
   }
   function talk() {
-    const lines = W.samples[who.n], list = el("ol", { cls: "talk" }); let i = 0;
+    const lines = W.samples[who.n].map(t => guest ? t.replace(/^(Hi|Hey), /, "$1 " + guest.first + ", ") : t), list = el("ol", { cls: "talk" }); let i = 0;
     const more = btn("Next", add, "hot"), done = btn("Say goodbye", after);
     function add() {
       const me = i % 2 === 1; list.append(el("li", { cls: me ? "me" : "" }, el("b", {}, me ? "You" : who.n), lines[i++])); if (i === lines.length) { more.hidden = true; done.className = "hot"; }
@@ -62,7 +72,7 @@
     box.setAttribute("aria-label", "Type to " + p.n); mute.hidden = form.hidden = true;
     form.onsubmit = e => { e.preventDefault(); const s = box.value.trim(); if (!s) return; box.value = ""; line(true, s); t.type(s); };
     show(true, el("div", { cls: "top" }, say, clock), list, form, row(btn("End the talk", () => finish(after), "hot"), mute));
-    t = liveTalk(ways[p.id], ctx, { line, tidy, end: () => finish(after) });
+    t = liveTalk(ways[p.id], ctx, { hello: guest ? "Hi " + guest.first : "Hi there", first: guest ? guest.first : "not given", line, tidy, end: () => finish(after) });
     if (voice) hasMic = await t.mic(); if (gone) return;
     try { await t.open(); } catch (e) { finish(() => show(true, el("h1", {}, p.n + " couldn't come in"), el("p", { cls: "sub" }, "This private way in may have run out. Ask Claude for a new link."), row(btn("Try again", () => live(voice), "hot"), btn("Pick someone else", choose, "link")))); return; }
     if (gone) return; form.hidden = false; mute.hidden = !hasMic;
@@ -72,7 +82,7 @@
     }, 200);
   }
   function after() {
-    show(true, el("h1", {}, "What would you like next?"), el("p", { cls: "sub" }, "You can stay as long as you like, or come back another day."),
+    show(true, el("h1", {}, guest ? "What would you like next, " + guest.first + "?" : "What would you like next?"), el("p", { cls: "sub" }, guest && guest.email ? W.recap.after : "You can stay as long as you like, or come back another day."),
       row(btn("Sit with someone else", choose, "hot"), btn("Have them call me", call), btn("That's all for today", bye, "link")));
   }
   function call() {
@@ -99,7 +109,7 @@
     show(false, el("h1", {}, "That's fine by us"), el("p", { cls: "sub" }, "You don't have to talk to an AI to be part of this. Write to Kalombo.club, and say what you're hoping for."),
       row(el("a", { cls: "btn hot", href: "mailto:" + W.mail }, "Email Kalombo.club"), btn("Back to the room", door)), el("p", {}, W.mail));
   }
-  function bye() { show(false, el("h1", {}, "It was good to have you here"), el("p", { cls: "sub" }, "The door stays open. Come back with the same link."), row(btn("Come back in", door, "hot"))); }
+  function bye() { guest = null; show(false, el("h1", {}, "It was good to have you here"), el("p", { cls: "sub" }, "The door stays open. Come back with the same link."), row(btn("Come back in", door, "hot"))); }
 
   // The log fire, the same one that burns in the office.
   const c = $("fire"), g = c.getContext("2d"), flames = Array.from({ length: 30 }, () => ({ t: Math.random(), x: Math.random(), s: 0.6 + Math.random() })); let n = 0, last = 0, heat = 1, aim = 1;

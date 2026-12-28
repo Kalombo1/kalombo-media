@@ -26,5 +26,12 @@ window.WORDS = {
     call: ["Calls from an AI voice.", "I agree that Kalombo.club may call me at the number above with an artificial, AI-generated voice. The calls are about Kalombo.club coaching and may invite me to buy. I don't have to agree in order to talk here, join or buy anything. I can stop the calls at any time by saying “stop” on a call or by emailing Kalombo.Club@gmail.com."],
     notes: ["AI listening and notes.", "I agree that AI services will listen to these calls and turn them into written notes for Kalombo.club. That includes the companies that run the voice and the phone line."],
   },
+  // Why we ask for her email. A qualified person checks this wording, with the written okay above, before the room opens.
+  recap: {
+    version: "Draft 1, December 27, 2026",
+    ask: "When your talk ends, we'll email you a recap: your goal, what you agreed to, and your next steps.",
+    why: "Your recap is written by an AI from what you say, and that can include things about your health. We use your email for this recap, and for nothing else unless you say yes to it. You can leave the email out and still come in.",
+    after: "Once this room is open, your recap would be on its way to your email. This is a draft, so nothing was sent and nothing was saved.",
+  },
   mail: "Kalombo.Club@gmail.com",
 };

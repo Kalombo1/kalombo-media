@@ -65,3 +65,6 @@ label input,label select{scroll-margin:64px 0 24px}.slip{grid-template-columns:1
 .line{grid-template-columns:minmax(0,1fr) auto;gap:10px}.line input{width:100%;font-weight:400}
 @media(max-width:820px){.talk.live{height:24vh}.near #card:has(.live){height:auto;max-height:72vh;gap:12px}.near #card:has(.live) .row button{flex:1 1 40%}}
 .also>b{flex:1 1 100%;color:var(--ink)}.also img{filter:grayscale(.5);opacity:.85}
+
+/* First name and email, before she picks who to sit with. */
+.hello{width:min(620px,100%);text-align:left}.hello .why{font-size:16px;color:var(--soft)}.hello .row{align-items:center}
