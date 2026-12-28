@@ -291,6 +291,7 @@
     if (current && current.shown) stage(current.sound || current.mute ? "speak" : "think");
   }
   function stage(cls, p) { const s = $("stage"); if (s.className !== cls) s.className = cls; if (p) s.style.setProperty("--c", p.c); else if (/open/.test(cls)) s.style.removeProperty("--c"); }
+  function label() { const li = el("li"), h = about().split("\n"); li.append(el("b", h[0]), el("span", h[1])); $("log").append(li); }
   function write(x) {
     if (!log.includes(x)) log.push(x);
     const li = x.li = el("li"); li.style.setProperty("--c", x.c || ""); li.append(el("b", x.who), x.node = el("span", x.text)); $("log").append(li); $("log").scrollTop = 1e9;
@@ -343,7 +344,8 @@
     if (over || resting || busy) return;
     if (pack.standing) { if (p === voice) { voice.on = false; const t = voice.busy; voice.busy = null; if (t) t.spoken = true; } else if (p === ears) micOn = false; else if (p.turn && !p.turn.said) p.turn.failed = true; again(p); return; }
     if (p === ears) { micOn = false; if (!him()) quiet(); return; } if (p === voice) { voice.on = false; [current, ahead].forEach(t => { if (t && !t.spoken) t.mute = true; }); voice.busy = null; return; } if (p.turn) { p.turn.failed = true; if (ahead === p.turn) ahead = null; } held = held.filter(q => q.p !== p); seats(); if (!team.some(x => x.ws)) finishAll("Everyone has left. The time may have run out."); }
-  const notes = () => log.filter(x => x.heard).map(x => x.who + ": " + x.text + (x.cut ? " (cut short)" : "")).join("\n\n");
+  const about = () => (pack.title || "Team meeting") + ", " + new Date(t0 || Date.now()).toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) + "\nIn the room: " + host + ", " + team.map(p => p.n).join(", ");   // says which meeting this record is
+  const notes = () => about() + "\n\n" + log.filter(x => x.heard).map(x => x.who + ": " + x.text + (x.cut ? " (cut short)" : "")).join("\n\n");
 
   async function start() {
     $("go").disabled = true; $("go").textContent = "One moment"; $("why").textContent = "If your browser asks for the microphone, choose Allow.";
@@ -358,7 +360,7 @@
     if (inn.every(r => r.status === "rejected")) { $("why").textContent = pack.standing ? "Nobody could join just now. The room may be open in another tab, or the month's voice credits may be used up. Wait a minute and try again." : "Nobody could join. The link may be older than 15 minutes. Ask for a fresh one."; $("go").textContent = "Try again"; $("go").disabled = false; return; }
     over = false; if (mic) try { await openMic(); } catch (e) { micOn = false; }
     if (!micOn) { $("line").placeholder = "The microphone is off, so type here"; $("mode").hidden = true; }
-    t0 = born = life = Date.now(); $("pause").hidden = !pack.standing; room.className = "live"; $("table").hidden = false; $("title").textContent = pack.title || "Team meeting";
+    t0 = born = life = Date.now(); label(); $("pause").hidden = !pack.standing; room.className = "live"; $("table").hidden = false; $("title").textContent = pack.title || "Team meeting";
     try { navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
     tick = setInterval(() => {
       if (current || him() || tapping || closing) life = Date.now();

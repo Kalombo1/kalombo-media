@@ -19,7 +19,9 @@
   let guest = null, ws = null, ctx = null, master = null, meter = null, buf = null, stream = null, node = null, micOn = false;
   let muted = false, tap = false, tapping = false, state = "empty", rate = 16000, floorId = 0, level = 0, floor = 120, life = 0;
   let playing = [], cursor = 0, line = null, used = 0, plan = 600, told = 0, ticking = 0, run = 0;
-  const log = [];                 // { who, text, c, node }
+  const log = [];                 // { who, text, c, node }, only for the talk that began at `since` with `whom`
+  let since = null, whom = "";
+  const about = () => since ? "One-on-one with " + whom + ", " + since.toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) + "\nIn the room: Kalombo, " + whom : "";
   const b64 = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ""; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
   const pcm = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Int16Array(u.buffer, 0, u.length >> 1); };
   const ZERO = b64(new Int16Array(1600)), send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
@@ -90,8 +92,8 @@
 
   // Somebody comes in and sits down.
   async function invite(p, back) {
-    if (state === "coming") return; shut(); const other = guest !== p; guest = p; set("coming"); say("", back ? p.n + " is coming back in..." : p.n + " is on the way in...");
-    if (!back) { used = told = 0; if (other || log.length) { log.length = 0; $("olog").replaceChildren(); } }
+    if (state === "coming") return; shut(); guest = p; set("coming"); say("", back ? p.n + " is coming back in..." : p.n + " is on the way in...");
+    if (!back) { used = told = 0; log.length = 0; since = new Date(); whom = p.n; const li = el("li"), h = about().split("\n"); li.append(el("b", h[0]), el("span", h[1])); $("olog").replaceChildren(li); }
     if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); meter = ctx.createAnalyser(); meter.fftSize = 1024; buf = new Float32Array(1024); master.connect(meter); master.connect(ctx.destination); }
     ctx.resume(); try { navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
     try { await mic(); } catch (e) { micOff(); }
@@ -243,7 +245,7 @@
   $("obreak").onclick = () => { if (state === "break") invite(guest, true); else rest(); }; $("obye").onclick = bye;
   $("ozoom").onclick = () => { far = !far; set(state); };
   const side = on => { $("oside").hidden = !on; }; $("osaid").onclick = () => side($("oside").hidden); $("oshut").onclick = () => side(false);
-  $("ocopy").onclick = async () => { try { await navigator.clipboard.writeText(log.map(x => x.who + ": " + x.text).join("\n\n")); $("ocopy").textContent = "Copied"; } catch (e) { $("ocopy").textContent = "Select the words to copy"; } setTimeout(() => { $("ocopy").textContent = "Copy"; }, 2000); };
+  $("ocopy").onclick = async () => { try { await navigator.clipboard.writeText(about() + "\n\n" + log.map(x => x.who + ": " + x.text).join("\n\n")); $("ocopy").textContent = "Copied"; } catch (e) { $("ocopy").textContent = "Select the words to copy"; } setTimeout(() => { $("ocopy").textContent = "Copy"; }, 2000); };
   $("studio").onclick = () => { bye(); $("office").hidden = true; $("room").hidden = false; document.title = "Team room"; }; $("tooffice").onclick = () => { $("room").hidden = true; $("office").hidden = false; document.title = "The office"; };
   addEventListener("pagehide", () => { if (ws) ws.close(1000); });
 
