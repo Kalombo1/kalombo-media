@@ -59,3 +59,8 @@ label input,label select{scroll-margin:64px 0 24px}.slip{grid-template-columns:1
 .who div{display:grid;gap:4px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:440px){.two{grid-template-columns:minmax(0,1fr)}}
+/* A live talk: the words scroll, and the controls stay in reach. */
+.top{display:flex;justify-content:space-between;gap:12px;font-weight:700}.top span{font-variant-numeric:tabular-nums;color:var(--soft)}
+.talk.live{height:42vh;overflow-y:auto;align-content:start}.talk.live b+span{display:block}
+.line{grid-template-columns:minmax(0,1fr) auto;gap:10px}.line input{width:100%;font-weight:400}
+@media(max-width:820px){.talk.live{height:24vh}.near #card:has(.live){height:auto;max-height:72vh;gap:12px}.near #card:has(.live) .row button{flex:1 1 40%}}

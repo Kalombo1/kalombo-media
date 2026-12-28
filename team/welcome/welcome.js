@@ -1,10 +1,12 @@
-// The welcome room. This draft sends nothing, stores nothing and has no voice in it.
+// The welcome room. This draft stores nothing. A voice is live only when the private link brings its own short pass.
 (async () => {
   const $ = id => document.getElementById(id), W = window.WORDS, room = $("room"), card = $("card");
   // The room opens from a link with a key after the # sign. Browsers never send that part to a server.
-  const KEY = "dc9eabe87ef22adba0ba9b67a369d9fdcbab1a4b6dd5fec97d11cc45c28d21e1", enc = new TextEncoder().encode(location.hash.slice(1));
+  const KEY = "dc9eabe87ef22adba0ba9b67a369d9fdcbab1a4b6dd5fec97d11cc45c28d21e1", [door1, pass] = location.hash.slice(1).split("&maya="), enc = new TextEncoder().encode(door1);
   const seen = [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc))].map(b => b.toString(16).padStart(2, "0")).join("");
   if (seen !== KEY) return;
+  let way = null; try { const [a, k] = atob((pass || "").replace(/-/g, "+").replace(/_/g, "/")).split("|"); if (/^agent_[a-z0-9]{20,40}$/.test(a) && /^cvtkn_[A-Za-z0-9]+$/.test(k)) way = "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=" + a + "&conversation_signature=" + k; } catch (e) {}
+  if (way) $("draft").lastChild.textContent = " Maya's voice is live, on this link only.";
   $("shut").hidden = true; room.hidden = false;
 
   const el = (tag, o = {}, ...kids) => { const { cls, on, ...rest } = o, e = document.createElement(tag); if (cls) e.className = cls; if (on) e.onclick = on; for (const k in rest) k in e ? e[k] = rest[k] : e.setAttribute(k, rest[k]); e.append(...kids.filter(x => x != null)); return e; };
@@ -35,8 +37,8 @@
   function before() {
     const p = who, x = (t, d) => el("div", {}, el("dt", {}, t), el("dd", {}, d));
     show(true, el("h1", {}, "Meet " + p.n), el("p", {}, el("b", {}, p.n + " is an AI. "), p.her + " voice is made by a computer."),
-      el("dl", {}, x("What " + p.she.toLowerCase() + " does", p.job), x("How long", "Up to five minutes. You can stop whenever you like."), x("What's kept", W.kept[p.n] || W.kept.other), x("Who runs the voice", "An outside company called ElevenLabs.")),
-      row(btn("Talk with " + p.n, talk, "hot"), btn("Type instead", talk), btn("Pick someone else", choose, "link")),
+      el("dl", {}, x("What " + p.she.toLowerCase() + " does", p.job), x("How long", "Up to five minutes. You can stop whenever you like."), x("What's kept", W.kept[p.n] || W.kept.other)),
+      row(btn("Talk with " + p.n, () => way && p.n === "Maya" ? live(true) : talk(), "hot"), btn("Type instead", () => way && p.n === "Maya" ? live(false) : talk()), btn("Pick someone else", choose, "link")),
       el("p", { cls: "care" }, "Nobody here is a doctor. In a crisis, call or text 988. In danger, call 911."));
   }
   function talk() {
@@ -47,6 +49,25 @@
       card.scrollTop = card.scrollHeight;
     }
     show(true, el("p", { cls: "tag" }, "A sample talk, with no live voice"), list, row(more, done)); add();
+  }
+  // The real thing, for a link that carries a pass.
+  async function live(voice) {
+    const p = who, list = el("ol", { cls: "talk live" }), say = el("p", { cls: "state", role: "status" }, p.n + " is coming over..."), clock = el("span", {}, "5:00"); let t = null, hasMic = false, muted = false, left = 300, tick = 0, gone = false;
+    const finish = f => { if (gone) return; gone = true; clearInterval(tick); if (t) t.stop(); ctx.close().catch(() => {}); f(); };
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
+    const line = (me, text) => { const w = el("span", {}, text); list.append(el("li", { cls: me ? "me" : "" }, el("b", {}, me ? "You" : p.n), w)); list.scrollTop = list.scrollHeight; return w; };
+    const mute = btn("Mute me", () => { muted = !muted; t.mute(muted); mute.textContent = muted ? "Unmute me" : "Mute me"; }), box = el("input", { id: "line", autocomplete: "off", placeholder: "Or type here" }), form = el("form", { cls: "line" }, box, el("button", { type: "submit" }, "Send"));
+    box.setAttribute("aria-label", "Type to " + p.n); mute.hidden = form.hidden = true;
+    form.onsubmit = e => { e.preventDefault(); const s = box.value.trim(); if (!s) return; box.value = ""; line(true, s); t.type(s); };
+    show(true, el("div", { cls: "top" }, say, clock), list, form, row(btn("End the talk", () => finish(after), "hot"), mute));
+    t = liveTalk(way, ctx, { line, end: () => finish(after) });
+    if (voice) hasMic = await t.mic(); if (gone) return;
+    try { await t.open(); } catch (e) { finish(() => show(true, el("h1", {}, p.n + " couldn't come in"), el("p", { cls: "sub" }, "This private way in may have run out. Ask Claude for a new link."), row(btn("Try again", () => live(voice), "hot"), btn("Pick someone else", choose, "link")))); return; }
+    if (gone) return; form.hidden = false; mute.hidden = !hasMic;
+    const from = Date.now(); tick = setInterval(() => {
+      left = Math.max(0, 300 - Math.floor((Date.now() - from) / 1000)); clock.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+      const s = t.speaking() ? p.n + " is talking" : !hasMic ? (voice ? "Your microphone is off. Type below" : "Type below") : muted ? "You're muted" : p.n + " is listening"; if (say.textContent !== s) say.textContent = s;
+    }, 200);
   }
   function after() {
     show(true, el("h1", {}, "What would you like next?"), el("p", { cls: "sub" }, "You can stay as long as you like, or come back another day."),
