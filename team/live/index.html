@@ -4,9 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src wss://api.elevenlabs.io wss://*.elevenlabs.io; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src wss://api.elevenlabs.io wss://*.elevenlabs.io; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="room.css?v=5">
-<link rel="stylesheet" href="office.css?v=3">
+<link rel="stylesheet" href="office.css?v=4">
 </head><body>
 <section id="office" hidden>
   <div id="scene">
@@ -15,7 +15,7 @@
     <div id="glow"></div><canvas id="fire" width="120" height="112"></canvas>
     <button class="wall" id="wall1" aria-label="Bring the code screen forward"><canvas id="code1"></canvas></button>
     <button class="wall" id="wall2" aria-label="Talk timer, goals and who's next"><canvas id="code2"></canvas></button>
-    <div class="tv" id="tvl" aria-hidden="true"><i></i><i></i><i></i></div><div class="tv" id="tvr" aria-hidden="true"><i></i><i></i><i></i></div>
+    <button class="tv" id="tvl" aria-label="Business news, live"><i></i><i></i><i></i></button><button class="tv" id="tvr" aria-label="Business news, live"><i></i><i></i><i></i></button>
     <div id="guest"><img id="gpic" alt=""></div>
   </div>
   <div id="desk">
@@ -33,6 +33,7 @@
   <dialog id="front" aria-label="Screen">
     <button id="fshut">Close</button>
     <div id="fcode" hidden><div id="ftabs"></div><canvas id="fbig"></canvas></div>
+    <div id="fnews" hidden><h2>Business news, live</h2><p id="nsay">Pick a channel. The sound stays with the last one you pick, and it all stops when a talk starts.</p><div id="nwall"></div></div>
     <div id="fdesk" hidden>
       <div id="fl"><p id="fclock">10:00</p><p id="fsub"></p>
         <div id="fplan" role="group" aria-label="How long"><button data-m="10">10 min</button><button data-m="15">15 min</button><button data-m="20">20 min</button><button data-m="0">No limit</button></div></div>
@@ -75,5 +76,5 @@
 </main>
 <script src="listen.js?v=2"></script>
 <script src="room.js?v=5"></script>
-<script src="office.js?v=4"></script>
+<script src="office.js?v=5"></script>
 </body></html>

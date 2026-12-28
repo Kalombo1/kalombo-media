@@ -90,7 +90,7 @@
 
   // Somebody comes in and sits down.
   async function invite(p, back) {
-    if (state === "coming") return; const other = guest !== p; guest = p; set("coming"); say("", back ? p.n + " is coming back in..." : p.n + " is on the way in...");
+    if (state === "coming") return; shut(); const other = guest !== p; guest = p; set("coming"); say("", back ? p.n + " is coming back in..." : p.n + " is on the way in...");
     if (!back) { used = told = 0; if (other || log.length) { log.length = 0; $("olog").replaceChildren(); } }
     if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); meter = ctx.createAnalyser(); meter.fftSize = 1024; buf = new Float32Array(1024); master.connect(meter); master.connect(ctx.destination); }
     ctx.resume(); try { navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
@@ -214,10 +214,24 @@
   }
 
   /* ---------- buttons ---------- */
-  const front = what => { $("fcode").hidden = what !== "code"; $("fdesk").hidden = what !== "desk"; wall(); clock(); if (!$("front").open) $("front").showModal(); if (what === "code") tabs(); };
+  const front = what => { if (what === "news") news(); $("fnews").hidden = what !== "news"; $("fcode").hidden = what !== "code"; $("fdesk").hidden = what !== "desk"; wall(); clock(); if (!$("front").open) $("front").showModal(); if (what === "code") tabs(); };
   const shut = () => { if ($("front").open) $("front").close(); };
+  // The channels' own live streams, in YouTube's own player. Nothing loads until he picks one.
+  const NEWS = [["Bloomberg", "New York", "UCIALMKvObZNtJ6AmdCLP7Lg"], ["Yahoo Finance", "New York", "UCEAZeUIeJs0IjQiqTCdVSIg"], ["CNBC International", "London and Asia", "UCF8HUTbUwPKh2Q-KpGOCVGw"], ["CNBC Africa", "Johannesburg", "UCsba91UGiQLFOb5DN3Z_AdQ"], ["NDTV Profit", "India", "UC3uJIdRFTGgLWrUziaHbzrg"], ["CNN Money", "Brazil, in Portuguese", "UCqfm5IQhpMlfeAWMmVL_uNg"]];
+  const YT = "https://www.youtube-nocookie.com", tell = (f, func) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args: "" }), YT);
+  function news() {
+    $("nwall").replaceChildren(...NEWS.map(([n, where, id]) => {
+      const d = el("div", null, "ch"), b = el("button"); b.append(el("b", n), el("small", where));
+      b.onclick = () => {
+        $("nwall").querySelectorAll("iframe").forEach(f => tell(f, "mute"));
+        const f = el("iframe"); f.title = n + ", live"; f.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture"; f.referrerPolicy = "strict-origin-when-cross-origin"; f.src = YT + "/embed/live_stream?channel=" + id + "&autoplay=1&playsinline=1&rel=0&enablejsapi=1"; b.replaceWith(f);
+      };
+      const a = el("a", n + " on YouTube"); a.href = "https://www.youtube.com/channel/" + id + "/live"; a.target = "_blank"; a.rel = "noopener noreferrer"; d.append(b, a); return d;
+    }));
+  }
+  $("front").addEventListener("close", () => $("nwall").replaceChildren());
   function tabs() { $("ftabs").replaceChildren(...LANGS.map((l, i) => { const b = el("button", l); b.setAttribute("aria-pressed", String(i === lang)); b.onclick = () => { lang = i; typed = 30; tabs(); }; return b; })); paint($("fbig"), typed * 2, LANGS[lang]); }
-  $("wall1").onclick = () => front("code"); $("wall2").onclick = () => front("desk"); $("btime").onclick = () => front("desk"); $("fshut").onclick = shut; $("front").onclick = e => { if (e.target === $("front")) shut(); };
+  $("tvl").onclick = $("tvr").onclick = () => front("news"); $("wall1").onclick = () => front("code"); $("wall2").onclick = () => front("desk"); $("btime").onclick = () => front("desk"); $("fshut").onclick = shut; $("front").onclick = e => { if (e.target === $("front")) shut(); };
   document.querySelectorAll("#fplan button").forEach(b => { b.onclick = () => { plan = +b.dataset.m * 60; told = 0; wall(); clock(); }; });
   document.querySelectorAll("#fask button").forEach(b => { b.onclick = () => { shut(); typeIn(b.textContent); }; });
   function typeIn(s) { s = s.trim(); if (!s || state !== "in") return; hush(); line = null; write("Kalombo", s, ""); say("You", s); life = Date.now(); send({ type: "user_message", text: s }); }
