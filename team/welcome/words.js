@@ -33,5 +33,18 @@ window.WORDS = {
     why: "Your recap is written by an AI from what you say, and that can include things about your health. We use your email for this recap, and for nothing else unless you say yes to it. You can leave the email out and still come in.",
     after: "Once this room is open, your recap would be on its way to your email. This is a draft, so no recap was sent, and your email wasn't saved.",
   },
+  // For one guest at a time, with Kalombo there. Said before she talks, in plain words.
+  visit: {
+    sign: ["This is an AI.", "What you both say is written down."],
+    kept: "You'll be talking with an AI, live, for up to five minutes. What you both say is written down, along with your first name. The Kalombo.club team can read it for 30 days, and then it's deleted. The sound of your voice isn't kept.",
+    recap: "Would you like a written recap, with your goal and your next steps? An AI writes it from what you say, and that can include your health. Kalombo sends it to you himself.",
+    send: "You asked for a recap. Give Kalombo the email address you'd like it sent to.",
+    score: "The Halftime Score shows where you're starting from. It's free, and you do it at home.",
+    doctor: "Show your doctor the five tests first if you have a heart or bone condition, a joint replacement, recent surgery, a recent fall, chest pain or dizziness, or anything a doctor is watching.",
+    later: "Would you like Kalombo ai as your coach one day? There's no rush.",
+    first: "Nothing else here matters today. Please make that call, and tell someone close to you.",
+    busy: "This room takes one talk at a time, and only a few each day. Wait a minute, then try again. If it still won't open, tell Kalombo.",
+    care: /nine one one|nine eight eight|\b911\b|\b988\b|call your doctor|doctor today|hotline|helpline/i,
+  },
   mail: "Kalombo.Club@gmail.com",
 };

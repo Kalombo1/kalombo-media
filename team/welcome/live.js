@@ -31,7 +31,7 @@ window.liveTalk = (url, ctx, on) => {
   function open() {
     return new Promise((res, rej) => {
       const s = new WebSocket(url, ["convai"]); let ready = false; const t = setTimeout(() => { if (!ready) s.close(); }, 15000);
-      s.onopen = () => s.send(JSON.stringify({ type: "conversation_initiation_client_data", dynamic_variables: { hello: on.hello, first_name: on.first } }));
+      s.onopen = () => s.send(JSON.stringify({ type: "conversation_initiation_client_data", dynamic_variables: { hello: on.hello, first_name: on.first, recap: on.recap || "no" } }));
       s.onmessage = e => {
         let m; try { m = JSON.parse(e.data); } catch (_) { return; }
         if (m.type === "conversation_initiation_metadata") {

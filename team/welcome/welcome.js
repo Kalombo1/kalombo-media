@@ -1,18 +1,19 @@
-// The welcome room. This draft stores nothing. A voice is live only when the private link brings its own short pass.
+// The welcome room. This page stores nothing. A voice is live only for a guest whose private link says who is home.
 (async () => {
   const $ = id => document.getElementById(id), W = window.WORDS, room = $("room"), card = $("card");
   // The room opens from a link with a key after the # sign. Browsers never send that part to a server.
-  const KEY = "dc9eabe87ef22adba0ba9b67a369d9fdcbab1a4b6dd5fec97d11cc45c28d21e1", [door1, ...passes] = location.hash.slice(1).split("&"), enc = new TextEncoder().encode(door1);
+  const KEY = "4f172087592bcf9ff503916cff13606c295758b60fa6ec064e46365d19c4657c", [door1, ...passes] = location.hash.slice(1).split("&"), enc = new TextEncoder().encode(door1);
   const seen = [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc))].map(b => b.toString(16).padStart(2, "0")).join("");
   if (seen !== KEY) return;
-  const ways = {}; for (const part of passes) { const [id, pass] = part.split("="); try { const [a, k] = atob(pass.replace(/-/g, "+").replace(/_/g, "/")).split("|"); if (/^(maya|coach)$/.test(id) && /^agent_[a-z0-9]{20,40}$/.test(a) && /^cvtkn_[A-Za-z0-9]+$/.test(k)) ways[id] = "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=" + a + "&conversation_signature=" + k; } catch (e) {} }
-  const on = W.team.filter(p => ways[p.id]).map(p => p.n); if (on.length) $("draft").lastChild.textContent = on.length > 1 ? " " + on.join(" and ") + " are live, on this link only." : " " + on[0] + (on[0] === "Maya" ? "'s voice is live," : " is live,") + " on this link only.";
+  const ways = {}, HOME = { m: "maya", c: "coach" }; let join = null; // the sign-up page is on the private link too, never in this file
+  for (const part of passes) { const [id, pass = ""] = part.split("="); if (HOME[id] && /^[a-z0-9]{28}$/.test(pass)) ways[HOME[id]] = "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_" + pass; else if (id === "s" && /^[A-Za-z0-9]{6,12}$/.test(pass)) join = "https://www.kalombo.club/offers/" + pass + "/checkout"; else try { const [a, k] = atob(pass.replace(/-/g, "+").replace(/_/g, "/")).split("|"); if (/^(maya|coach)$/.test(id) && /^agent_[a-z0-9]{20,40}$/.test(a) && /^cvtkn_[A-Za-z0-9]+$/.test(k)) ways[id] = "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=" + a + "&conversation_signature=" + k; } catch (e) {} }
+  const visit = W.team.some(p => ways[p.id]); if (visit) $("draft").replaceChildren(Object.assign(document.createElement("b"), { textContent: W.visit.sign[0] }), " " + W.visit.sign[1]);
   $("shut").hidden = true; room.hidden = false;
 
   const el = (tag, o = {}, ...kids) => { const { cls, on, ...rest } = o, e = document.createElement(tag); if (cls) e.className = cls; if (on) e.onclick = on; for (const k in rest) k in e ? e[k] = rest[k] : e.setAttribute(k, rest[k]); e.append(...kids.filter(x => x != null)); return e; };
   const btn = (text, on, cls) => el("button", { type: "button", cls, on }, text), row = (...k) => el("div", { cls: "row" }, ...k);
   const by = n => W.team.find(p => p.n === n), face = p => el("img", { src: "head-" + p.id + ".webp?v=1", alt: "" });
-  let pace = null, who = null, guest = null; // guest: first name and email, held only while this page is open
+  let pace = null, who = null, guest = null, care = false; // guest: held only while this page is open. care: the talk turned to her safety
 
   function show(near, ...kids) {
     room.className = near ? "near" : "far"; card.replaceChildren(...kids.filter(k => k != null)); card.scrollTop = 0; card.focus({ preventScroll: true });
@@ -28,6 +29,7 @@
   }
   // Her first name lets them greet her, and the email is for the recap. This draft keeps neither.
   function hello() {
+    if (visit) return welcome();
     const text = (id, label, o) => el("label", {}, label, el("input", { id, name: id, required: true, ...o })), oops = el("p", { id: "oops", role: "alert" });
     const name = () => form.elements.first.value.replace(/[^\p{L}\p{M}' -]/gu, "").replace(/\s+/g, " ").trim().slice(0, 24);
     const form = el("form", { cls: "hello", noValidate: true, autocomplete: "on" }, el("div", { cls: "two" }, text("first", "Your first name", { autocomplete: "given-name", maxLength: 24, value: guest ? guest.first : "" }), text("email", "Your email", { type: "email", autocomplete: "email", value: guest ? guest.email : "" })),
@@ -36,13 +38,21 @@
     form.onsubmit = e => { e.preventDefault(); const mail = form.elements.email.value.trim(); if (!name()) return miss("first", "Please add your first name, so they know who they're talking to."); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return miss("email", "Please check the email address, so your recap can reach you."); guest = { first: name(), email: mail }; choose(); };
     show(false, el("h1", {}, "Who's coming in?"), el("p", { cls: "sub" }, W.recap.ask), form, btn("Go back", door, "link"));
   }
+  // A guest Kalombo brings in himself. First name only, and she says whether she wants a recap.
+  function welcome() {
+    const box = el("input", { id: "first", name: "first", autocomplete: "given-name", maxLength: 24, value: guest ? guest.first : "" }), oops = el("p", { id: "oops", role: "alert" });
+    const go = recap => { const n = box.value.replace(/[^\p{L}\p{M}' -]/gu, "").replace(/\s+/g, " ").trim().slice(0, 24); if (!n) { oops.textContent = "Please add your first name, so they know who they're talking to."; box.focus(); return; } guest = { first: n, email: "", recap }; choose(); };
+    const form = el("form", { cls: "hello", noValidate: true, autocomplete: "on" }, el("label", {}, "Your first name", box), el("p", { cls: "why" }, W.visit.kept), el("p", { cls: "why" }, W.visit.recap), oops, row(el("button", { type: "submit", cls: "hot" }, "Yes, I'd like a recap"), btn("No recap, thanks", () => go(false))));
+    form.onsubmit = e => { e.preventDefault(); go(true); };
+    show(false, el("h1", {}, "Who's coming in?"), form, btn("Go back", door, "link"));
+  }
   function choose() {
     const p = W.paces[pace], open = p.open.map(by), rest = W.team.filter(t => !p.open.includes(t.n));
     const team = el("div", { cls: "team" }, ...open.map(t => el("button", { type: "button", cls: t.n === "Maya" ? "who first" : "who", on: () => { who = t; before(); } }, face(t), el("div", {}, el("b", {}, t.n), el("span", {}, t.does)), t.n === "Maya" ? el("em", {}, "Good place to start") : null)));
     team.style.setProperty("--n", open.length);
     show(false, el("h1", {}, p.title), el("p", { cls: "sub" }, p.line), team,
       p.also ? el("div", { cls: "also" }, el("b", {}, "Coming soon"), ...rest.map(t => el("span", {}, face(t), t.n + ": " + t.does.toLowerCase().replace("kalombo", "Kalombo")))) : null,
-      row(btn("Have the team call me instead", () => { who = by("Maya"); call(); }, "link"), btn("Change my answer", door, "link"), person()));
+      row(visit ? null : btn("Have the team call me instead", () => { who = by("Maya"); call(); }, "link"), btn("Change my answer", door, "link"), person()));
   }
   function before() {
     const p = who, x = (t, d) => el("div", {}, el("dt", {}, t), el("dd", {}, d));
@@ -64,24 +74,33 @@
   const tidy = s => s.replace(/kalombo dot club at gmail dot com/gi, W.mail).replace(/kalombo dot club(?: slash huddle)?/gi, m => /huddle/i.test(m) ? "Kalombo.club/huddle" : "Kalombo.club").replace(/\bKalombo A\.?\s?I\b\.?(?=\s|[,?!']|$)/g, m => "Kalombo ai" + (/\.$/.test(m) ? "." : ""));
   // The real thing, for a link that carries a pass.
   async function live(voice) {
+    care = false;
     const p = who, list = el("ol", { cls: "talk live" }), say = el("p", { cls: "state", role: "status" }, p.n + " is coming over..."), clock = el("span", {}, "5:00"); let t = null, hasMic = false, muted = false, left = 300, tick = 0, gone = false;
     const finish = f => { if (gone) return; gone = true; clearInterval(tick); if (t) t.stop(); ctx.close().catch(() => {}); f(); };
     const ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
-    const line = (me, text) => { const w = el("span", {}, tidy(text)); list.append(el("li", { cls: me ? "me" : "" }, el("b", {}, me ? "You" : p.n), w)); list.scrollTop = list.scrollHeight; return w; };
+    const line = (me, text) => { if (!me && W.visit.care.test(text)) care = true; const w = el("span", {}, tidy(text)); list.append(el("li", { cls: me ? "me" : "" }, el("b", {}, me ? "You" : p.n), w)); list.scrollTop = list.scrollHeight; return w; };
     const mute = btn("Mute me", () => { muted = !muted; t.mute(muted); mute.textContent = muted ? "Unmute me" : "Mute me"; }), box = el("input", { id: "line", autocomplete: "off", placeholder: "Or type here" }), form = el("form", { cls: "line" }, box, el("button", { type: "submit" }, "Send"));
     box.setAttribute("aria-label", "Type to " + p.n); mute.hidden = form.hidden = true;
     form.onsubmit = e => { e.preventDefault(); const s = box.value.trim(); if (!s) return; box.value = ""; line(true, s); t.type(s); };
     show(true, el("div", { cls: "top" }, say, clock), list, form, row(btn("End the talk", () => finish(after), "hot"), mute));
-    t = liveTalk(ways[p.id], ctx, { hello: guest ? "Hi " + guest.first : "Hi there", first: guest ? guest.first : "not given", line, tidy, end: () => finish(after) });
+    t = liveTalk(ways[p.id], ctx, { hello: guest ? "Hi " + guest.first : "Hi there", first: guest ? guest.first : "not given", recap: guest && guest.recap ? "yes" : "no", line, tidy, end: () => finish(after) });
     if (voice) hasMic = await t.mic(); if (gone) return;
-    try { await t.open(); } catch (e) { finish(() => show(true, el("h1", {}, p.n + " couldn't come in"), el("p", { cls: "sub" }, "This private way in may have run out. Ask Claude for a new link."), row(btn("Try again", () => live(voice), "hot"), btn("Pick someone else", choose, "link")))); return; }
+    try { await t.open(); } catch (e) { finish(() => show(true, el("h1", {}, p.n + " couldn't come in"), el("p", { cls: "sub" }, W.visit.busy), row(btn("Try again", () => live(voice), "hot"), btn("Pick someone else", choose, "link")))); return; }
     if (gone) return; form.hidden = false; mute.hidden = !hasMic;
     const from = Date.now(); tick = setInterval(() => {
       left = Math.max(0, 300 - Math.floor((Date.now() - from) / 1000)); clock.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
       const s = t.speaking() ? p.n + " is talking" : !hasMic ? (voice ? "No microphone here. Type, or open this link in your own browser" : "Type below") : muted ? "You're muted" : p.n + " is listening"; if (say.textContent !== s) say.textContent = s;
     }, 200);
   }
+  // After a live talk: the Score first, and signing up only as something for later.
+  function next() {
+    const n = guest ? ", " + guest.first : "", out = (t, href, cls) => el("a", { cls, href, target: "_blank", rel: "noopener noreferrer" }, t);
+    if (care) return show(true, el("h1", {}, "Take care of yourself first" + n), el("p", { cls: "sub" }, W.visit.first), row(btn("That's all for today", bye, "hot")));
+    show(true, el("h1", {}, "Your next step" + n), el("p", {}, W.visit.score), el("p", { cls: "sub" }, W.visit.doctor), row(out("Take the Halftime Score", "https://www.kalombo.club/scorecard", "btn hot"), btn("Sit with someone else", choose), btn("That's all for today", bye, "link")),
+      guest && guest.recap ? el("p", { cls: "care" }, W.visit.send) : null, join ? el("p", { cls: "care" }, W.visit.later + " ", out("See the sign-up page", join, "")) : null);
+  }
   function after() {
+    if (visit) return next();
     show(true, el("h1", {}, guest ? "What would you like next, " + guest.first + "?" : "What would you like next?"), el("p", { cls: "sub" }, guest && guest.email ? W.recap.after : "You can stay as long as you like, or come back another day."),
       row(btn("Sit with someone else", choose, "hot"), btn("Have them call me", call), btn("That's all for today", bye, "link")));
   }
