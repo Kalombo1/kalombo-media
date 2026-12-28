@@ -70,7 +70,7 @@
   }
   function kept(r) {
     show(true, el("p", { cls: "tag" }, "Draft: nothing was sent or saved"), el("h1", {}, "Thank you, you're on the list"), el("p", { cls: "sub" }, "When this room opens, Kalombo's team would keep a private copy of this:"),
-      el("dl", {}, ...Object.entries(r).map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v)))), el("p", {}, "Changed your mind? Say “stop” on any call, or email " + W.mail + "."), row(btn("Back to the team", choose, "hot"), btn("That's all for today", bye, "link")));
+      el("dl", { cls: "slip" }, ...Object.entries(r).map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v)))), el("p", {}, "Changed your mind? Say “stop” on any call, or email " + W.mail + "."), row(btn("Back to the team", choose, "hot"), btn("That's all for today", bye, "link")));
   }
   function human() {
     show(false, el("h1", {}, "That's fine by us"), el("p", { cls: "sub" }, "You don't have to talk to an AI to be part of this. Write to Kalombo, and say what you're hoping for."),
