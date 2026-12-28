@@ -31,7 +31,7 @@ window.WORDS = {
     version: "Draft 1, December 27, 2026",
     ask: "When your talk ends, we'll email you a recap: your goal, what you agreed to, and your next steps.",
     why: "Your recap is written by an AI from what you say, and that can include things about your health. We use your email for this recap, and for nothing else unless you say yes to it. You can leave the email out and still come in.",
-    after: "Once this room is open, your recap would be on its way to your email. This is a draft, so nothing was sent and nothing was saved.",
+    after: "Once this room is open, your recap would be on its way to your email. This is a draft, so no recap was sent, and your email wasn't saved.",
   },
   mail: "Kalombo.Club@gmail.com",
 };
