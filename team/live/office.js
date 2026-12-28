@@ -93,7 +93,7 @@
 
   // Somebody comes in and sits down.
   async function invite(p, back) {
-    if (state === "coming") return; shut(); guest = p; set("coming"); say("", back ? p.n + " is coming back in..." : p.n + " is on the way in...");
+    if (state === "coming") return; shut(); guest = p; up = [0, 1]; hot = -1; set("coming"); say("", back ? p.n + " is coming back in..." : p.n + " is on the way in...");
     if (!back) { used = told = 0; log.length = 0; since = new Date(); whom = p.n; const li = el("li"), h = about().split("\n"); li.append(el("b", h[0]), el("span", h[1])); $("olog").replaceChildren(li); }
     if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); meter = ctx.createAnalyser(); meter.fftSize = 1024; buf = new Float32Array(1024); master.connect(meter); master.connect(ctx.destination); }
     ctx.resume(); try { navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
@@ -120,7 +120,7 @@
   }
   function say(who, text) {
     const w = $("owho"), t = $("owords"); if (text == null) { w.textContent = ""; t.textContent = "Who's coming in, Kalombo?"; t.className = "ask"; return; }
-    w.textContent = who || ""; w.className = who === "You" ? "you" : ""; if (t.textContent !== text) t.textContent = text; t.className = who ? "" : "note";
+    w.textContent = who || ""; w.className = who === "You" ? "you" : ""; if (t.textContent !== text) { t.textContent = text; if (who) mention(text); } t.className = who ? "" : "note";
   }
   // Like the words under a film: a line or two at a time, moving with the voice.
   function bits(s) { const out = []; let cur = ""; for (const w of s.split(" ")) { if (cur && (cur.length + w.length > 104 || (/[.?!]$/.test(cur) && cur.length > 34))) { out.push(cur); cur = w; } else cur = cur ? cur + " " + w : w; } if (cur) out.push(cur); return out; }
@@ -175,6 +175,23 @@
     }
   }
   let typed = 260;
+  /* ---------- the guest's own numbers on the two screens behind them ---------- */
+  const NUMS = window.MINE || {};
+  let up = [0, 1], hot = -1, hotAt = 0;
+  const mine = () => guest && (state === "in" || state === "slip") && NUMS[guest.n] && NUMS[guest.n].length ? NUMS[guest.n] : null;
+  function mention(text) { const a = mine(); if (!a || !text) return; const i = a.findIndex(x => x.say.test(text)); if (i < 0) return; hot = i; hotAt = Date.now(); if (!up.includes(i)) up = [i, up[0]]; }
+  function board(cv, x, lit) {
+    const r = cv.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * k), H = Math.round(r.height * k); if (W < 8 || H < 8) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext("2d"), u = H / 100; g.fillStyle = "#0a1420"; g.fillRect(0, 0, W, H); if (!x) return; g.textBaseline = "alphabetic"; g.textAlign = "left";
+    g.fillStyle = guest.c; g.fillRect(0, 0, 2.4 * u, H); const F = (n, w) => { g.font = w + " " + n * u + "px " + (n > 30 ? "RoomSerif,Georgia,serif" : "RoomSans,system-ui,sans-serif"); };
+    F(50, 500); g.fillStyle = "#f6d79a"; g.fillText(x.big, 9 * u, 46 * u); if (x.tag) { F(12, 700); g.fillStyle = x.tag === "Actual" ? "#a8e08a" : x.tag === "Proposed" ? "#ffc58a" : "#c9d3ea"; g.textAlign = "right"; g.fillText(x.tag, W - 7 * u, 17 * u); g.textAlign = "left"; }
+    F(14, 700); g.fillStyle = "#fff"; let l = "", y = 64; for (const w of x.what.split(" ")) { if (l && g.measureText(l + " " + w).width > W - 16 * u) { g.fillText(l, 9 * u, y * u); l = w; y += 15; } else l = l ? l + " " + w : w; } g.fillText(l, 9 * u, y * u);
+    F(10.5, 400); g.fillStyle = "#c9d3ea"; g.fillText(x.note, 9 * u, 94 * u); if (lit) { g.strokeStyle = "#f6d79a"; g.lineWidth = 3 * u; g.strokeRect(1.5 * u, 1.5 * u, W - 3 * u, H - 3 * u); }
+  }
+  function screens(at, slow) {
+    const a = mine(); if (!a) { paint($("code1"), at, LANGS[lang]); term($("code2"), slow); return; }
+    const lit = Date.now() - hotAt < 12000 ? hot : -1; board($("code1"), a[up[0]], lit === up[0]); if (a.length > 1) board($("code2"), a[up[1]], lit === up[1]); else term($("code2"), slow);
+  }
   const bars = new Array(26).fill(0.1);
   function term(cv, at) {
     const r = cv.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * k), H = Math.round(r.height * k); if (W < 8 || H < 8) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -222,12 +239,13 @@
   let n = 0, last = 0;
   function draw(now) {
     requestAnimationFrame(draw); if (document.hidden || $("office").hidden || now - last < 33) return; last = now; n++; if (out) { if (n % 2 === 0) outside(n >> 1); return; }
-    if (n % 2 === 0) { snow(); fire(n >> 1); } if (n % 3 === 0) { typed++; paint($("code1"), typed * 2, LANGS[lang]); term($("code2"), typed); if ($("front").open && !$("fcode").hidden) paint($("fbig"), typed * 2, LANGS[lang]); }
+    if (n % 2 === 0) { snow(); fire(n >> 1); } if (n % 3 === 0) { typed++; screens(typed * 2, typed); if ($("front").open && !$("fcode").hidden) paint($("fbig"), typed * 2, LANGS[lang]); }
     if (meter && state === "in") { meter.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; $("office").style.setProperty("--lv", Math.min(1, Math.sqrt(s / buf.length) * 6).toFixed(2)); $("omute").style.setProperty("--mic", Math.min(1, Math.sqrt(level / 7000)).toFixed(2)); }
   }
 
   /* ---------- buttons ---------- */
-  const front = what => { if (what === "news") news(); if (what === "talks") talks(); $("ftalks").hidden = what !== "talks"; $("fnews").hidden = what !== "news"; $("fcode").hidden = what !== "code"; $("fdesk").hidden = what !== "desk"; wall(); clock(); if (!$("front").open) $("front").showModal(); if (what === "code") tabs(); };
+  function nums() { $("fnums").replaceChildren(el("h2", guest.n + "'s numbers"), ...(mine() || []).map(x => { const d = el("div"), w = el("p"); d.append(el("b", x.big), w); w.append(el("strong", x.what), el("span", [x.tag === "Proposed" ? "Proposed, waiting on your yes" : x.tag, x.note].filter(Boolean).join(". "))); return d; })); $("fnums").style.setProperty("--c", guest.c); }
+  const front = what => { if (what === "news") news(); if (what === "talks") talks(); $("ftalks").hidden = what !== "talks"; if (what === "nums") nums(); $("fnums").hidden = what !== "nums"; $("fnews").hidden = what !== "news"; $("fcode").hidden = what !== "code"; $("fdesk").hidden = what !== "desk"; wall(); clock(); if (!$("front").open) $("front").showModal(); if (what === "code") tabs(); };
   const shut = () => { if ($("front").open) $("front").close(); };
   // The channels' own live streams, in YouTube's own player. Nothing loads until he picks one.
   // name, place, and the station's own live video; a station that opens a new one each day goes by its channel (UC...)
@@ -245,7 +263,7 @@
   }
   $("front").addEventListener("close", () => $("nwall").replaceChildren());
   function tabs() { $("ftabs").replaceChildren(...LANGS.map((l, i) => { const b = el("button", l); b.setAttribute("aria-pressed", String(i === lang)); b.onclick = () => { lang = i; typed = 30; tabs(); }; return b; })); paint($("fbig"), typed * 2, LANGS[lang]); }
-  $("tvl").onclick = $("tvr").onclick = () => front("news"); $("wall1").onclick = () => front("code"); $("wall2").onclick = () => front("desk"); $("btime").onclick = () => front("desk"); $("fshut").onclick = shut; $("front").onclick = e => { if (e.target === $("front")) shut(); };
+  $("tvl").onclick = $("tvr").onclick = () => front("news"); $("wall1").onclick = () => front(mine() ? "nums" : "code"); $("wall2").onclick = () => front("desk"); $("btime").onclick = () => front("desk"); $("fshut").onclick = shut; $("front").onclick = e => { if (e.target === $("front")) shut(); };
   document.querySelectorAll("#fplan button").forEach(b => { b.onclick = () => { plan = +b.dataset.m * 60; told = 0; wall(); clock(); }; });
   document.querySelectorAll("#fask button").forEach(b => { b.onclick = () => { shut(); typeIn(b.textContent); }; });
   function typeIn(s) { s = s.trim(); if (!s || state !== "in") return; hush(); line = null; write("Kalombo", s, ""); say("You", s); life = Date.now(); send({ type: "user_message", text: s }); }
@@ -279,5 +297,9 @@
 
   $("pickrow").prepend(...TEAM.map(p => chip(p, () => invite(p)))); TEAM.forEach(p => { const i = new Image(); i.src = p.pic; });
   $("room").hidden = true; $("tooffice").hidden = false; $("office").hidden = false; document.title = "The office"; set("empty"); say();
-  if (calm) { typed = 420; const still = () => { paint($("code1"), 420, LANGS[lang]); term($("code2"), 8); }; still(); setInterval(still, 1000); addEventListener("resize", still); snow(); } else requestAnimationFrame(draw);
+  if (calm) { typed = 420; const still = () => screens(420, 8); still(); setInterval(still, 1000); addEventListener("resize", still); snow(); } else requestAnimationFrame(draw);
+  if (window.MINE_NEW) { $("okept").hidden = false; $("klast").textContent = "The numbers are in. They come up behind each person you bring in."; }
+  // A look at the room with somebody in the chair, for checking pictures. No voice, no microphone, nothing sent.
+  const look = (/[?&]look=([a-z]+)/.exec(location.search || "") || [])[1], seen = look && TEAM.find(x => x.n.toLowerCase() === look);
+  if (seen) { guest = seen; seat(seen); set("in"); $("obar").hidden = true; }
 })();

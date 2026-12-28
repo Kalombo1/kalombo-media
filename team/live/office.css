@@ -71,3 +71,4 @@
 }
 @media(max-height:480px){#desk{padding-top:50px;gap:6px}#owords,#owords.ask{font-size:20px}#office .who{min-height:48px}.who i{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){#office *{transition:none!important;animation:none!important}}
+#fnums h2{margin-bottom:14px}#fnums div{display:grid;grid-template-columns:minmax(130px,auto) minmax(0,1fr);gap:22px;align-items:center;padding:16px 0;border-top:1px solid #4a3620}#fnums b{font:500 72px/1 RoomSerif,Georgia,serif;color:#f6d79a;white-space:nowrap}#fnums p{margin:0}#fnums strong{display:block;font-size:20px}#fnums span{color:#d9c6a4}
