@@ -184,7 +184,7 @@
     const r = cv.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * k), H = Math.round(r.height * k); if (W < 8 || H < 8) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const g = cv.getContext("2d"), u = H / 100; g.fillStyle = "#0a1420"; g.fillRect(0, 0, W, H); if (!x) return; g.textBaseline = "alphabetic"; g.textAlign = "left";
     g.fillStyle = guest.c; g.fillRect(0, 0, 2.4 * u, H); const F = (n, w) => { g.font = w + " " + n * u + "px " + (n > 30 ? "RoomSerif,Georgia,serif" : "RoomSans,system-ui,sans-serif"); };
-    F(50, 500); g.fillStyle = "#f6d79a"; g.fillText(x.big, 9 * u, 46 * u); if (x.tag) { F(12, 700); g.fillStyle = x.tag === "Actual" ? "#a8e08a" : x.tag === "Proposed" ? "#ffc58a" : "#c9d3ea"; g.textAlign = "right"; g.fillText(x.tag, W - 7 * u, 17 * u); g.textAlign = "left"; }
+    F(50, 500); g.fillStyle = "#f6d79a"; g.fillText(x.big, 9 * u, 47 * u - Math.max(0, g.measureText(x.big).actualBoundingBoxDescent || 0)); if (x.tag) { F(12, 700); g.fillStyle = x.tag === "Actual" ? "#a8e08a" : x.tag === "Proposed" ? "#ffc58a" : "#c9d3ea"; g.textAlign = "right"; g.fillText(x.tag, W - 7 * u, 17 * u); g.textAlign = "left"; }
     F(14, 700); g.fillStyle = "#fff"; let l = "", y = 64; for (const w of x.what.split(" ")) { if (l && g.measureText(l + " " + w).width > W - 16 * u) { g.fillText(l, 9 * u, y * u); l = w; y += 15; } else l = l ? l + " " + w : w; } g.fillText(l, 9 * u, y * u);
     F(10.5, 400); g.fillStyle = "#c9d3ea"; g.fillText(x.note, 9 * u, 94 * u); if (lit) { g.strokeStyle = "#f6d79a"; g.lineWidth = 3 * u; g.strokeRect(1.5 * u, 1.5 * u, W - 3 * u, H - 3 * u); }
   }
