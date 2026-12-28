@@ -58,3 +58,4 @@ label input,label select{scroll-margin:64px 0 24px}.slip{grid-template-columns:1
 }
 .who div{display:grid;gap:4px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:440px){.two{grid-template-columns:minmax(0,1fr)}}
