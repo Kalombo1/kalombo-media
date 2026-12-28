@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>The welcome room</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="k.webp">
+<link rel="stylesheet" href="welcome.css?v=1">
+</head><body>
+<main id="shut"><h1>This room is private</h1><p>It opens from a link that Kalombo sends you.</p></main>
+<main id="room" class="far" hidden>
+  <div id="scene">
+    <img id="view" src="room.webp?v=1" alt="A sunny living room with tall bookcases, a log fire and two leather armchairs. The Kalombo logo hangs over the fireplace, and Kalombo's book, You're Still Burning, stands on a side table.">
+    <div id="glow"></div><canvas id="fire" width="120" height="112"></canvas>
+    <div id="guest"><img id="gpic" alt=""></div>
+  </div>
+  <p id="draft"><b>Private draft.</b> No voice is live, and nothing you enter is saved.</p>
+  <section id="card" tabindex="-1" aria-live="polite"></section>
+</main>
+<script src="words.js?v=1"></script>
+<script src="welcome.js?v=1"></script>
+</body></html>

@@ -1,0 +1,59 @@
+/* A guest's morning in the room next door to the office. Everything in the room is placed in percent of the picture. */
+@font-face{font-family:RoomSerif;src:url(serif.woff2) format("woff2");font-weight:500}
+@font-face{font-family:RoomSans;src:url(sans.woff2) format("woff2");font-weight:200 800}
+:root{color-scheme:light;--paper:#fffdf8;--ink:#2b190e;--soft:#614a39;--line:#d9c8ae;--moss:#3c5526;--brass:#a87a2f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:#3a2214;color:var(--ink);font:18px/1.5 RoomSans,system-ui,sans-serif;overflow:hidden}
+h1,h2{font:500 clamp(30px,2.9vw,42px)/1.08 RoomSerif,Georgia,serif;margin:0;text-wrap:balance}p{margin:0}
+#shut{height:100%;display:grid;align-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;color:#f7ecda}
+button,input,select,.btn{font:600 18px/1.25 RoomSans,system-ui,sans-serif;min-height:52px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 18px}
+button,.btn{cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}button:hover,.btn:hover{border-color:var(--brass)}
+:focus-visible{outline:3px solid var(--moss);outline-offset:2px}#card:focus{outline:0}
+.hot{background:var(--moss);border-color:var(--moss);color:#fff}.hot:hover{background:#2f441d}
+.link{border:0;background:none;min-height:44px;padding:8px 4px;font-weight:500;text-decoration:underline;text-underline-offset:3px;color:var(--soft)}
+#room{position:fixed;inset:0;overflow:hidden}
+#scene{position:absolute;bottom:0;left:50%;width:max(100vw,177.78vh);height:max(100vh,56.25vw);margin-left:calc(max(100vw,177.78vh)/-2);transform-origin:30% 64%;transition:transform 1.8s cubic-bezier(.4,0,.2,1)}
+@supports(height:1svh){#scene{width:max(100vw,177.78svh);height:max(100svh,56.25vw);margin-left:calc(max(100vw,177.78svh)/-2)}}
+.near #scene{transform:scale(1.42)}
+#view{display:block;width:100%;height:100%}
+#fire{position:absolute;left:46.4%;top:42.2%;width:7%;height:11.2%;mix-blend-mode:screen;opacity:.75;pointer-events:none}
+#glow{position:absolute;left:40%;top:36%;width:20%;height:30%;background:radial-gradient(50% 50% at 50% 50%,rgba(255,150,60,.28),transparent);pointer-events:none}
+#guest{position:absolute;left:15.625%;top:35.59%;width:34.67%;height:57.12%;pointer-events:none;opacity:0;transition:opacity 1s .3s}.near #guest{opacity:1}
+#guest img{display:block;width:100%;height:100%}
+/* Coach is Kalombo's own real photo, framed on the chair. Nobody draws him. */
+#guest.at-coach img{position:absolute;left:18.5%;bottom:25%;width:auto;height:56%;aspect-ratio:1;border:.5vmin solid #b48a43;border-radius:3px;box-shadow:0 14px 34px rgba(30,12,3,.6)}
+#draft{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;padding:8px 14px;border-radius:6px;background:rgba(43,25,14,.88);color:#fdf3e2;font-size:15px}
+#card{position:absolute;background:var(--paper);border-radius:10px;box-shadow:0 24px 70px rgba(35,14,4,.5);padding:clamp(20px,2vw,32px);overflow-y:auto;display:grid;gap:16px;align-content:start}
+.far #card{left:50%;bottom:clamp(14px,3.2vh,36px);transform:translateX(-50%);width:min(960px,94vw);max-height:78vh;text-align:center;justify-items:center}
+.near #card{right:clamp(16px,3vw,56px);top:50%;transform:translateY(-50%);width:min(560px,40vw);max-height:88vh}
+#card>p{max-width:62ch}.sub{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:inherit}.far .row{justify-content:center}
+.feel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}.feel button{min-height:64px;font-size:20px}
+.ask{font-weight:700;font-size:20px}
+.team{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;width:100%}
+.who{flex-direction:column;justify-content:flex-start;gap:8px;padding:16px 10px 14px;position:relative}
+.who img,.also img{border-radius:50%;box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--brass)}.who img{width:92px;height:92px}
+.who b{font-size:20px}.who span{font-weight:400;font-size:16px;line-height:1.3;color:var(--soft)}
+.who.first{border:2px solid var(--moss)}.who em{position:absolute;top:-13px;font:700 14px/1 RoomSans,sans-serif;background:var(--moss);color:#fff;padding:6px 10px;border-radius:12px}
+.also{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:center;color:var(--soft);font-size:16px}.also span{display:flex;align-items:center;gap:10px}.also img{width:38px;height:38px;box-shadow:0 0 0 2px var(--line)}
+dl{margin:0;display:grid;gap:12px}dt{font-weight:700}dd{margin:0;color:var(--soft)}
+.care{font-size:16px;color:var(--soft);border-top:1px solid var(--line);padding-top:12px}
+.tag{justify-self:start;font-weight:700;font-size:15px;background:#f3e6cd;padding:5px 12px;border-radius:14px}
+.talk{list-style:none;margin:0;padding:0;display:grid;gap:12px}.talk li{padding:12px 16px;border-radius:10px;background:#f4ead8;justify-self:start;max-width:92%}.talk li.me{background:#e4ebd9;justify-self:end}.talk b{display:block;font-size:15px}
+form{display:grid;gap:14px}label{display:grid;gap:5px;font-weight:700}label input,label select{font-weight:400;width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tick{grid-template-columns:30px minmax(0,1fr);gap:12px;font-weight:400;font-size:16px;line-height:1.45;align-items:start;border:1px solid var(--line);border-radius:8px;padding:12px}.tick input{width:26px;height:26px;min-height:0;margin:0;accent-color:var(--moss)}.tick b{display:block}
+#oops{color:#9b2412;font-weight:600}
+@media(max-width:1000px) and (min-width:821px){.near #card{width:46vw}}
+@media(max-width:820px){
+  #scene{bottom:auto;top:0;height:62vh;width:110.2vh;margin-left:-55.1vh;transform-origin:50% 0}@supports(height:1svh){#scene{height:62svh;width:110.2svh;margin-left:-55.1svh}}
+  .near #scene{transform:translateX(24%) scale(1.25) translateY(-7%)}
+  #draft{right:12px;font-size:14px;padding:6px 12px}
+  .far #card,.near #card{left:0;right:0;top:auto;bottom:0;transform:none;width:100%;border-radius:16px 16px 0 0;padding:20px 16px max(18px,env(safe-area-inset-bottom));max-height:66vh}
+  .near #card{height:58vh;max-height:none}
+  .feel{grid-template-columns:minmax(0,1fr);gap:8px}.feel button{min-height:54px}
+  .team{grid-template-columns:minmax(0,1fr);gap:10px}.who{flex-direction:row;text-align:left;padding:10px 14px 10px 10px;gap:14px}.who img{width:62px;height:62px}.who div{display:grid}.who em{right:12px}
+  .row button,.row .btn{flex:1 1 100%}.row .link{flex:0 1 auto}
+}
+.who div{display:grid;gap:4px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
