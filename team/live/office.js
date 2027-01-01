@@ -208,7 +208,7 @@
     $("snum").textContent = x ? slide + 1 : ""; $("snum").hidden = !x; $("stitle").textContent = x ? x.title : s.title; $("sof").textContent = x ? (slide + 1) + " of " + s.slides.length : s.slides.length + " to go through";
     urls.forEach(u => URL.revokeObjectURL(u)); urls = []; const box = $("spics");
     if (!x) { box.className = "list"; const ol = el("ol"); s.slides.forEach((y, i) => { const li = el("li"), b = el("button"); b.append(el("b", i + 1), el("span", y.title)); b.onclick = () => turn(i); li.append(b); ol.append(li); }); box.replaceChildren(ol); return; }
-    box.className = x.pics.length < 2 ? "one" : x.pics.length > 2 ? "mix" : x.side ? "side" : "stack";
+    box.className = x.pics.length < 2 ? "one" : x.pics.length > 2 ? "mix" : /phone/i.test(x.pics[1].tag) ? "duo" : x.side ? "side" : "stack";
     box.replaceChildren(...(x.pics.length ? x.pics.map(p => { const f = el("figure"), i = el("img"), u = URL.createObjectURL(p.img); urls.push(u); i.src = u; i.alt = (p.tag ? p.tag + ": " : "") + x.see; if (p.tag) f.append(el("figcaption", p.tag, /^before/i.test(p.tag) ? "was" : "")); f.append(i); return f; }) : [el("p", "No picture of this one yet. " + x.see)]));
   }
   function go(i) { const s = showing(); if (!s) return; i = Math.max(-1, Math.min(s.slides.length - 1, i)); if (i === slide) return; slide = i; screen(); }
@@ -217,7 +217,7 @@
   $("sprev").onclick = () => turn(slide - 1); $("snext").onclick = () => turn(slide + 1); $("sall").onclick = () => turn(-1); $("sbig").onclick = () => { wide = !wide; set(state); };
   addEventListener("keydown", e => { if (!showing() || $("front").open || /^(INPUT|TEXTAREA)$/.test(e.target.tagName || "")) return; if (e.key === "ArrowRight") turn(slide + 1); if (e.key === "ArrowLeft") turn(slide - 1); });
   function door(msg, bad) {
-    const a = Object.values(shows); $("slook").hidden = !a.length; $("sbring").className = a.length ? "" : "hot"; $("sbring").textContent = a.length ? "Bring in other pictures" : "Bring in pictures"; $("sline").className = bad ? "bad" : a.length ? "ok" : "";
+    const a = Object.values(shows); $("slook").hidden = $("sgone").hidden = !a.length; $("sgone").textContent = "Clear them"; $("sbring").className = a.length ? "" : "hot"; $("sbring").textContent = a.length ? "Bring in other pictures" : "Bring in pictures"; $("sline").className = bad ? "bad" : a.length ? "ok" : "";
     $("sline").textContent = msg || (a.length ? a.map(s => s.who + "'s pictures are in: " + s.title + ", " + s.slides.length + " to go through.").join(" ") : "No pictures are in for the screens yet.");
   }
   async function load() { shows = {}; for (const s of await Show.all()) if (s && s.who) shows[s.who] = s; door(); }
@@ -226,6 +226,7 @@
   }
   const pickfile = () => { $("sfile").value = ""; $("sfile").click(); }; $("sbring").onclick = $("ebring").onclick = pickfile; $("sfile").onchange = () => bring($("sfile").files[0]);
   for (const e of ["dragover", "drop"]) addEventListener(e, v => { v.preventDefault(); if (e === "drop" && state === "empty") bring(v.dataTransfer && v.dataTransfer.files[0]); });
+  $("sgone").onclick = async () => { if ($("sgone").textContent === "Clear them") { $("sgone").textContent = "Press again to clear"; return; } for (const w of Object.keys(shows)) await Show.drop(w).catch(() => {}); load(); };
   // Nobody starts in front of an empty screen without Kalombo knowing it.
   let waiting = null; function nopics(p) { waiting = p; $("oempty").hidden = false; $("ego").textContent = "Start without pictures"; door(p.n + " has no pictures for the screen yet. Bring them in first, or start without them.", true); $("ebring").focus(); }
   $("ego").onclick = () => { const p = waiting; $("oempty").hidden = true; if (p) invite(p, false, true); }; $("eno").onclick = () => { $("oempty").hidden = true; door(); };
