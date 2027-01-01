@@ -50,7 +50,7 @@
   function hello(p, back) {
     const day = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) + ", and his clock says " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
     const so = back && log.length ? log.slice(-60).map(x => x.who + ": " + x.text).join("\n") : "";
-    return "A note from the office page, not from Kalombo. Today is " + day + ". You are sitting across the desk from Kalombo in his office for a private one-on-one, talking out loud. Only the two of you are here, and from now on everything you hear is Kalombo himself. He knows you well and knows you're an AI, so skip the introduction. Talk the way people do across a desk: one to four short sentences at a time, and more only when he asks. You have about " + Math.max(1, Math.round((plan - used) / 60)) + " minutes. Don't mention this note.\n\n" +
+    return "A note from the office page, not from Kalombo. Today is " + day + ". You are sitting across the desk from Kalombo in his office for a private one-on-one, talking out loud. Only the two of you are here, and from now on everything you hear is Kalombo himself. He knows you well and knows you're an AI, so skip the introduction. Talk the way people do across a desk: one to four short sentences at a time, and more only when he asks. You have about " + Math.max(1, Math.round((plan - used) / 60)) + " minutes. Don't mention this note.\n\n" + brief(p) +
       (so ? "You two were already talking, and he took a break. What was said so far:\n" + so + "\n\nWelcome him back in a few words and pick up where you left off." : "Greet him in one short sentence, and ask what he wants to start with.");
   }
   function heard(m) {
@@ -92,8 +92,8 @@
   function micOff() { if (stream) stream.getTracks().forEach(t => t.stop()); if (node) { node.port.onmessage = null; node.disconnect(); } stream = node = null; micOn = false; level = 0; }
 
   // Somebody comes in and sits down.
-  async function invite(p, back) {
-    if (state === "coming") return; shut(); guest = p; up = [0, 1]; hot = -1; set("coming"); say("", back ? p.n + " is coming back in..." : p.n + " is on the way in...");
+  async function invite(p, back, bare) {
+    if (state === "coming") return; if (!back && !bare && p.n === "Adam" && !shows[p.n]) { nopics(p); return; } $("oempty").hidden = true; shut(); guest = p; up = [0, 1]; hot = -1; if (!back) { slide = -1; wide = false; } set("coming"); say("", back ? p.n + " is coming back in..." : p.n + " is on the way in..." + (shows[p.n] ? "" : " No pictures on the screen today."));
     if (!back) { used = told = 0; log.length = 0; since = new Date(); whom = p.n; const li = el("li"), h = about().split("\n"); li.append(el("b", h[0]), el("span", h[1])); $("olog").replaceChildren(li); }
     if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); meter = ctx.createAnalyser(); meter.fftSize = 1024; buf = new Float32Array(1024); master.connect(meter); master.connect(ctx.destination); }
     ctx.resume(); try { navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
@@ -108,19 +108,20 @@
   function line_off() { run++; const s = ws; ws = null; if (s) { s.onclose = null; s.close(1000); } hush(); line = null; tapping = false; }
   async function slipped() { hush(); line = null; if (guest) { const p = guest; state = "slip"; await invite(p, true); } }        // the line dropped or ran out, so it's opened again
   function rest(auto) { if (state !== "in") return; line_off(); micOff(); set("break"); say("", (auto ? "It's been quiet, so " + guest.n + " stepped out. " : guest.n + " is getting a coffee. ") + "Nothing is using your credits."); }
+  $("olstart").onclick = () => { const p = guest; guest = null; invite(p); }; $("olback").onclick = () => bye();
   function bye() { line_off(); micOff(); guest = null; set("empty"); say(); }
 
   /* ---------- what you see ---------- */
   function seat(p) { const g = $("guest"); if (g.dataset.n !== p.n) { g.dataset.n = p.n; $("gpic").src = p.pic; $("gpic").alt = p.n; g.className = "at-" + p.n.toLowerCase(); } }
   function set(s) {
     if (s === "empty") kept(); else { $("okept").hidden = true; away(false); } $("oview").hidden = s !== "empty";
-    state = s; const o = $("office"); o.className = "is-" + s + (far ? " is-far" : "") + (guest ? " with-" + guest.n.toLowerCase() : ""); if (guest) o.style.setProperty("--c", guest.c);
-    $("pick").hidden = s !== "empty"; $("obar").hidden = s === "empty" || s === "coming"; $("obreak").textContent = s === "break" ? "Come back in" : "Take a break"; $("obreak").className = s === "break" ? "hot" : "";
-    $("omute").hidden = $("oform").hidden = $("omode").hidden = s === "break"; $("ozoom").textContent = far ? "Come closer" : "See the whole room"; $("otalk").hidden = s === "break" || !tap; clock(); wall();
+    state = s; $("oshows").hidden = s !== "empty"; if (s !== "empty") $("oempty").hidden = true; const o = $("office"); o.className = "is-" + s + (far ? " is-far" : "") + (guest ? " with-" + guest.n.toLowerCase() : "") + (showing() ? " has-show" + (wide ? " is-wide" : "") : ""); if (guest) o.style.setProperty("--c", guest.c);
+    $("pick").hidden = s !== "empty"; $("obar").hidden = s === "empty" || s === "coming"; $("olook").hidden = s !== "look"; if (s === "look") $("obar").hidden = true; $("obreak").textContent = s === "break" ? "Come back in" : "Take a break"; $("obreak").className = s === "break" ? "hot" : "";
+    $("omute").hidden = $("oform").hidden = $("omode").hidden = s === "break"; $("ozoom").textContent = far ? "Come closer" : "See the whole room"; $("otalk").hidden = s === "break" || !tap; clock(); wall(); screen();
   }
   function say(who, text) {
     const w = $("owho"), t = $("owords"); if (text == null) { w.textContent = ""; t.textContent = "Who's coming in, Kalombo?"; t.className = "ask"; return; }
-    w.textContent = who || ""; w.className = who === "You" ? "you" : ""; if (t.textContent !== text) { t.textContent = text; if (who) mention(text); } t.className = who ? "" : "note";
+    w.textContent = who || ""; w.className = who === "You" ? "you" : ""; if (t.textContent !== text) { t.textContent = text; if (who) { mention(text); follow(text, who === "You"); } } t.className = who ? "" : "note";
   }
   // Like the words under a film: a line or two at a time, moving with the voice.
   function bits(s) { const out = []; let cur = ""; for (const w of s.split(" ")) { if (cur && (cur.length + w.length > 104 || (/[.?!]$/.test(cur) && cur.length > 34))) { out.push(cur); cur = w; } else cur = cur ? cur + " " + w : w; } if (cur) out.push(cur); return out; }
@@ -189,9 +190,47 @@
     F(10.5, 400); g.fillStyle = "#c9d3ea"; g.fillText(x.note, 9 * u, 94 * u); if (lit) { g.strokeStyle = "#f6d79a"; g.lineWidth = 3 * u; g.strokeRect(1.5 * u, 1.5 * u, W - 3 * u, H - 3 * u); }
   }
   function screens(at, slow) {
+    const sh = showing(); if (sh) { const x = sh.slides[slide]; board($("code1"), x ? { big: String(slide + 1), what: x.title, tag: (slide + 1) + " of " + sh.slides.length, note: "" } : { big: String(sh.slides.length), what: sh.title, tag: "On the screen", note: "" }, false); term($("code2"), slow); return; }
     const a = mine(); if (!a) { paint($("code1"), at, LANGS[lang]); term($("code2"), slow); return; }
     const lit = Date.now() - hotAt < 12000 ? hot : -1; board($("code1"), a[up[0]], lit === up[0]); if (a.length > 1) board($("code2"), a[up[1]], lit === up[1]); else term($("code2"), slow);
   }
+  /* ---------- one picture at a time, on the big screen behind the guest ---------- */
+  let shows = {}, slide = -1, wide = false, held = 0, urls = [];
+  const showing = () => guest && (state === "in" || state === "slip" || state === "break" || state === "look") && shows[guest.n] || null;
+  // What the guest is told, so the words and the picture match. It comes from the file Kalombo picked, never from this page.
+  function brief(p) {
+    const s = shows[p.n]; if (!s) return "There are no pictures on the screen behind you today, so don't say there are.\n\n";
+    return "There is a big screen behind you, and Kalombo sees one picture on it at a time. It follows your words. This is what each picture shows:\n" + s.slides.map((x, i) => (i + 1) + ". " + x.title + ". " + x.see).join("\n") + "\nWhen you turn to one, start by saying its number and its name, like \"Number two, the banners\", because that is what brings the picture up. Take one at a time, say in a sentence or two what he's looking at, and wait for what he says before you go to the next. Never talk about one picture while another is up. If he wants to see something that isn't on the list, say you don't have a picture of it. If he asks how you know what's on it, answer him straight: you go by this list.\n\n";
+  }
+  function screen() {
+    const s = showing(); $("oscreen").hidden = !s; if (!s) return; const x = s.slides[slide], k = s.who + slide + s.made; $("oscreen").style.setProperty("--c", guest.c);
+    $("sprev").disabled = slide < 0; $("snext").disabled = slide >= s.slides.length - 1; $("sbig").textContent = wide ? "Back to " + guest.n : "Make it bigger"; if ($("oscreen").dataset.k === k) return; $("oscreen").dataset.k = k;
+    $("snum").textContent = x ? slide + 1 : ""; $("snum").hidden = !x; $("stitle").textContent = x ? x.title : s.title; $("sof").textContent = x ? (slide + 1) + " of " + s.slides.length : s.slides.length + " to go through";
+    urls.forEach(u => URL.revokeObjectURL(u)); urls = []; const box = $("spics");
+    if (!x) { box.className = "list"; const ol = el("ol"); s.slides.forEach((y, i) => { const li = el("li"), b = el("button"); b.append(el("b", i + 1), el("span", y.title)); b.onclick = () => turn(i); li.append(b); ol.append(li); }); box.replaceChildren(ol); return; }
+    box.className = x.pics.length < 2 ? "one" : x.pics.length > 2 ? "mix" : x.side ? "side" : "stack";
+    box.replaceChildren(...(x.pics.length ? x.pics.map(p => { const f = el("figure"), i = el("img"), u = URL.createObjectURL(p.img); urls.push(u); i.src = u; i.alt = (p.tag ? p.tag + ": " : "") + x.see; if (p.tag) f.append(el("figcaption", p.tag, /^before/i.test(p.tag) ? "was" : "")); f.append(i); return f; }) : [el("p", "No picture of this one yet. " + x.see)]));
+  }
+  function go(i) { const s = showing(); if (!s) return; i = Math.max(-1, Math.min(s.slides.length - 1, i)); if (i === slide) return; slide = i; screen(); }
+  function turn(i) { const s = showing(), was = slide; go(i); held = Date.now(); if (s && slide !== was && state === "in") send({ type: "contextual_update", text: slide < 0 ? "Kalombo put the whole list back on the screen." : "Kalombo turned the screen to number " + (slide + 1) + ", " + s.slides[slide].title + "." }); }
+  function follow(text, his) { const s = showing(); if (!s || !text) return; const i = Show.find(s, text, slide, !(Date.now() - held < 12000 || (his && !/\b(show|see|look|back to|about)\b/i.test(text)))); if (i >= 0) go(i); }
+  $("sprev").onclick = () => turn(slide - 1); $("snext").onclick = () => turn(slide + 1); $("sall").onclick = () => turn(-1); $("sbig").onclick = () => { wide = !wide; set(state); };
+  addEventListener("keydown", e => { if (!showing() || $("front").open || /^(INPUT|TEXTAREA)$/.test(e.target.tagName || "")) return; if (e.key === "ArrowRight") turn(slide + 1); if (e.key === "ArrowLeft") turn(slide - 1); });
+  function door(msg, bad) {
+    const a = Object.values(shows); $("slook").hidden = !a.length; $("sbring").className = a.length ? "" : "hot"; $("sbring").textContent = a.length ? "Bring in other pictures" : "Bring in pictures"; $("sline").className = bad ? "bad" : a.length ? "ok" : "";
+    $("sline").textContent = msg || (a.length ? a.map(s => s.who + "'s pictures are in: " + s.title + ", " + s.slides.length + " to go through.").join(" ") : "No pictures are in for the screens yet.");
+  }
+  async function load() { shows = {}; for (const s of await Show.all()) if (s && s.who) shows[s.who] = s; door(); }
+  async function bring(file) {
+    if (!file) return; door("Bringing them in..."); try { const s = await Show.bring(file); await load(); $("oempty").hidden = true; door(s.who + "'s pictures are in: " + s.title + ", " + s.slides.length + " to go through. Press " + s.who + " to start."); } catch (e) { door(e && e.message && !/^[A-Z]\w+Error|IDB|transaction/i.test(e.message) ? e.message : "The pictures couldn't be kept in this browser. Try again, or use a window that isn't private.", true); }
+  }
+  const pickfile = () => { $("sfile").value = ""; $("sfile").click(); }; $("sbring").onclick = $("ebring").onclick = pickfile; $("sfile").onchange = () => bring($("sfile").files[0]);
+  for (const e of ["dragover", "drop"]) addEventListener(e, v => { v.preventDefault(); if (e === "drop" && state === "empty") bring(v.dataTransfer && v.dataTransfer.files[0]); });
+  // Nobody starts in front of an empty screen without Kalombo knowing it.
+  let waiting = null; function nopics(p) { waiting = p; $("oempty").hidden = false; $("ego").textContent = "Start without pictures"; door(p.n + " has no pictures for the screen yet. Bring them in first, or start without them.", true); $("ebring").focus(); }
+  $("ego").onclick = () => { const p = waiting; $("oempty").hidden = true; if (p) invite(p, false, true); }; $("eno").onclick = () => { $("oempty").hidden = true; door(); };
+  // Looking through them alone: the guest sits down, and no voice, microphone or credits are used.
+  $("slook").onclick = () => { const s = Object.values(shows)[0], p = s && TEAM.find(x => x.n === s.who); if (!p) return; guest = p; slide = -1; wide = false; seat(p); set("look"); say("", "Just looking. Nobody is on the line, and no credits are used."); };
   const bars = new Array(26).fill(0.1);
   function term(cv, at) {
     const r = cv.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * k), H = Math.round(r.height * k); if (W < 8 || H < 8) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -312,7 +351,7 @@
   addEventListener("pagehide", () => { keep(); if (ws) ws.close(1000); });
 
   $("pickrow").prepend(...TEAM.map(p => chip(p, () => invite(p)))); TEAM.forEach(p => { const i = new Image(); i.src = p.pic; });
-  $("room").hidden = true; $("tooffice").hidden = false; $("office").hidden = false; document.title = "The office"; set("empty"); say();
+  $("room").hidden = true; $("tooffice").hidden = false; $("office").hidden = false; document.title = "The office"; set("empty"); say(); load();
   if (calm) { typed = 420; const still = () => screens(420, 8); still(); setInterval(still, 1000); addEventListener("resize", still); snow(); } else requestAnimationFrame(draw);
   if (window.MINE_NEW) { $("okept").hidden = false; $("klast").textContent = "The numbers are in. They come up behind each person you bring in."; }
   // A look at the room with somebody in the chair, for checking pictures. No voice, no microphone, nothing sent.

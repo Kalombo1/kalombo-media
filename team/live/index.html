@@ -4,9 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src wss://api.elevenlabs.io wss://*.elevenlabs.io; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; frame-src https://www.youtube-nocookie.com; connect-src wss://api.elevenlabs.io wss://*.elevenlabs.io; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="room.css?v=5">
-<link rel="stylesheet" href="office.css?v=13">
+<link rel="stylesheet" href="office.css?v=14">
 </head><body>
 <section id="office" hidden>
   <div id="scene">
@@ -23,10 +23,18 @@
   <div id="onav" hidden><button id="oprev" aria-label="Previous picture">‹</button><p id="ocap" aria-live="polite"></p><button id="onext" aria-label="Next picture">›</button></div>
   <button id="oview" hidden>See your team at work</button>
   <button id="ofull" class="full" hidden>Full screen</button>
+  <section id="oscreen" aria-label="On the screen" hidden>
+    <header><b id="snum"></b><h2 id="stitle"></h2><span id="sof"></span></header>
+    <div id="spics"></div>
+    <footer><button id="sprev">‹ Back</button><button id="sall">All of them</button><button id="sbig">Make it bigger</button><button id="snext">Next ›</button></footer>
+  </section>
   <div id="desk">
     <div id="cap" aria-live="polite"><p id="owho"></p><p id="owords"></p></div>
+    <div id="oshows"><p id="sline" role="status"></p><div><button id="sbring" class="hot">Bring in pictures</button><button id="slook" hidden>Look through them</button></div><input id="sfile" type="file" accept=".json,application/json" hidden></div>
+    <div id="oempty" hidden><button id="ebring" class="hot">Bring in pictures</button><button id="ego">Start without pictures</button><button id="eno">Not now</button></div>
     <div id="okept" hidden><span id="klast"></span><button id="kcopy" class="hot" hidden>Copy</button><button id="kall" hidden>Your talks</button></div>
     <div id="pick"><div id="pickrow"><button id="studio" class="who"><i><img src="studio.webp" alt=""></i><span>The team<small>In the studio</small></span></button></div></div>
+    <div id="olook" hidden><button id="olstart" class="hot">Start the talk</button><button id="olback">Back to your door</button></div>
     <div id="obar" hidden>
       <button id="omute" aria-pressed="false"><i></i><span id="ostate">Listening</span><small id="ohint">Press to mute</small></button>
       <button id="otalk" class="hot" hidden>Talk</button>
@@ -86,7 +94,8 @@
 <script src="mine.js?v=1"></script>
 <script src="listen.js?v=2"></script>
 <script src="records.js?v=1"></script>
+<script src="show.js?v=1"></script>
 <script src="room.js?v=7"></script>
-<script src="office.js?v=18"></script>
+<script src="office.js?v=19"></script>
 <script src="full.js?v=1"></script>
 </body></html>
