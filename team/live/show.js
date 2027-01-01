@@ -28,12 +28,13 @@ window.Show = (() => {
   function find(show, text, now, loose) {
     const n = show.slides.length, t = " " + text.toLowerCase().replace(/[\u2018\u2019]/g, "'") + " "; let hit = -1, m;
     const num = w => { const i = NUM.indexOf(w); return i > 0 ? i : +w || 0; }, W = "(" + NUM.slice(1).join("|") + "|\\d{1,2})";
-    const re = new RegExp("(?:\\b(?:number|item|picture|point)\\s+" + W + "\\b)|(?:(?:^\\s*|[.!?;]\\s+|\\band\\s+|\\bso,?\\s+|\\bnext,?\\s+)" + W + "(?=\\s*[,:]))", "g");
+    const re = new RegExp("(?:\\b(?:number|item|picture|point)\\s+" + W + "\\b)|(?:(?:^\\s*|[.!?;]\\s+|\\band\\s+|\\bso,?\\s+|\\bnext,?\\s+)" + W + "(?=\\s*[,:](?!\\s*" + W.replace("(", "(?:") + "\\b)))", "g");
     while ((m = re.exec(t))) { const i = num(m[1] || m[2]); if (i >= 1 && i <= n) hit = i - 1; }
     if (hit >= 0) return hit; if (loose === false) return -1;
     const long = x => x.say.reduce((a, w) => new RegExp("(^|[^a-z0-9])" + esc(w) + "(?![a-z0-9])").test(t) ? Math.max(a, w.length) : a, 0);
     if (now >= 0 && show.slides[now] && long(show.slides[now])) return now;
-    let best = 0; show.slides.forEach((x, i) => { const k = long(x); if (k > best) { best = k; hit = i; } }); return hit;
+    // With one picture up, a single loose word never turns the screen: it takes a number or a phrase.
+    let best = 0; show.slides.forEach((x, i) => { const k = now < 0 ? long(x) : long({ say: x.say.filter(w => w.includes(" ")) }); if (k > best) { best = k; hit = i; } }); return hit;
   }
   return { read, bring, all, drop, find };
 })();
