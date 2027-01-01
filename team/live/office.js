@@ -217,7 +217,7 @@
   $("sprev").onclick = () => turn(slide - 1); $("snext").onclick = () => turn(slide + 1); $("sall").onclick = () => turn(-1); $("sbig").onclick = () => { wide = !wide; set(state); };
   addEventListener("keydown", e => { if (!showing() || $("front").open || /^(INPUT|TEXTAREA)$/.test(e.target.tagName || "")) return; if (e.key === "ArrowRight") turn(slide + 1); if (e.key === "ArrowLeft") turn(slide - 1); });
   function door(msg, bad) {
-    const a = Object.values(shows); $("slook").hidden = $("sgone").hidden = !a.length; $("sgone").textContent = "Clear them"; $("sbring").className = a.length ? "" : "hot"; $("sbring").textContent = a.length ? "Bring in other pictures" : "Bring in pictures"; $("sline").className = bad ? "bad" : a.length ? "ok" : "";
+    const a = Object.values(shows); $("slook").hidden = $("sgone").hidden = !a.length; $("sgone").textContent = "Clear them"; $("sbring").className = a.length ? "" : "hot"; $("sbring").textContent = a.length ? "Bring in other pictures" : "Bring in pictures"; $("sbring").hidden = !$("oempty").hidden; $("sline").className = bad ? "bad" : a.length ? "ok" : "";
     $("sline").textContent = msg || (a.length ? a.map(s => s.who + "'s pictures are in: " + s.title + ", " + s.slides.length + " to go through.").join(" ") : "No pictures are in for the screens yet.");
   }
   async function load() { shows = {}; for (const s of await Show.all()) if (s && s.who) shows[s.who] = s; door(); }
